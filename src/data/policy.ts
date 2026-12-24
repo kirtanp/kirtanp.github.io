@@ -19,7 +19,7 @@ export const roles: Role[] = [
       },
       {
         title: 'Council of Europe Committee on AI',
-        text: 'Took part during its work on HUDERIA, a method for assessing the risks AI poses to human rights, democracy and the rule of law.',
+        text: 'Represented civil society for the institute while the committee developed HUDERIA, a method for assessing the risks AI poses to human rights, democracy and the rule of law.',
       },
       {
         title: 'AI Governance Forum',
@@ -35,16 +35,16 @@ export const roles: Role[] = [
     institution: 'Center for AI and Digital Policy',
     role: 'Team leader, AI policy clinic, 2024 to 2025',
     text: 'Led more than 20 international researchers from law, technology and policy in updating an index of national AI policies.',
+    links: [{ label: 'Policy clinic', href: 'https://www.caidp.org/global-academic-network/ai-policy-clinic/' }],
   },
   {
     institution: 'MIT Sloan Management Review',
     role: 'Expert panelist, 2024 to 2026',
-    text: 'Member of the global panel on responsible AI practice and governance.',
+    text: 'One of an international group of experts on how organizations put responsible AI into practice.',
   },
   {
     institution: 'AI Societal Impact Lab',
-    role: 'Fellow, 2026',
-    text: 'Autumn 2026 fellowship on the societal impact of AI.',
+    role: 'Fellow, autumn 2026',
     links: [{ label: 'Fellowship', href: 'https://www.aisocietalimpactlab.com/fellowship-autumn-2026' }],
   },
 ];

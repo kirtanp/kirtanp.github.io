@@ -28,18 +28,24 @@ function makeDots(): Dot[] {
     }
     return list;
   };
-  const cells = shuffled(total);
+
+  // Mixed positions: random, but far enough apart that dots never overlap.
+  const mixed: [number, number][] = [];
+  while (mixed.length < total) {
+    const x = 12 + random() * 876;
+    const y = 12 + random() * 376;
+    if (mixed.every(([a, b]) => Math.hypot(a - x, b - y) > 20)) mixed.push([x, y]);
+  }
 
   const dots: Dot[] = [];
   for (const group of groups) {
     const size = Math.round(group.size * total);
     const flagged = new Set(shuffled(size).slice(0, Math.round(size * group.flagged)));
     for (let k = 0; k < size; k++) {
-      const cell = cells[dots.length];
       const radius = 10 * Math.sqrt(k + 0.5);
       const angle = k * 2.39996;
       dots.push({
-        mixed: [18 + (cell % 25) * 36 + (random() - 0.5) * 14, 18 + Math.floor(cell / 25) * 28 + (random() - 0.5) * 10],
+        mixed: mixed[dots.length],
         grouped: [group.x + radius * Math.cos(angle), 165 + radius * Math.sin(angle)],
         flagged: flagged.has(k),
       });

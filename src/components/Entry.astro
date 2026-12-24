@@ -9,7 +9,7 @@ const { title, note, links } = Astro.props;
 ---
 
 <section class="wrap">
-  <div>
+  <div class="side">
     <h2>{title}</h2>
     {note && <p class="note muted">{note}</p>}
   </div>
@@ -26,20 +26,45 @@ const { title, note, links } = Astro.props;
 <style>
   section {
     display: grid;
-    grid-template-columns: minmax(0, 284px) minmax(0, 700px);
-    gap: 10px 48px;
+    grid-template-columns: var(--side) minmax(0, var(--measure));
+    gap: 10px var(--column-gap);
     padding-top: 52px;
   }
 
-  @media (max-width: 760px) {
+  /* The heading stays in view while a long list scrolls past. */
+  .side {
+    position: sticky;
+    top: 32px;
+    align-self: start;
+  }
+
+  @media (max-width: 860px) {
     section {
       grid-template-columns: minmax(0, 1fr);
       gap: 16px;
+    }
+
+    .side {
+      position: static;
     }
   }
 
   h2 {
     font-size: 1.5625rem;
+  }
+
+  /* Keeps a heading on the same sheet as the start of its text. */
+  @media print {
+    section {
+      display: block;
+      padding-top: 28px;
+    }
+
+    .side {
+      margin-bottom: 12px;
+      break-inside: avoid;
+      break-after: avoid;
+    }
   }
 
   .note {
@@ -53,6 +78,21 @@ const { title, note, links } = Astro.props;
   .links {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 28px;
+    gap: 0 28px;
+  }
+
+  /* The links are taller than their text, so pull the row up to keep the spacing even. */
+  .body > .links {
+    margin-top: 4px;
+  }
+
+  .body > .links:first-child {
+    margin-top: -8px;
+  }
+
+  .links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
   }
 </style>

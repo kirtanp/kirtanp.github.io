@@ -11,7 +11,7 @@ interface Props {
 const { title, description } = Astro.props;
 const path = Astro.url.pathname.replace(/\/?$/, '/');
 const home = path === '/';
-const fullTitle = title ? `${title} | ${name}` : name;
+const fullTitle = title ? `${title} | ${name}` : `${name}, computer scientist`;
 const canonical = new URL(path, Astro.site);
 const image = new URL('/preview.png', Astro.site);
 ---
@@ -31,7 +31,7 @@ const image = new URL('/preview.png', Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={image} />
-    <meta property="og:image:alt" content={`${name}, with a portrait photo`} />
+    <meta property="og:image:alt" content={`Portrait of ${name}, with the words research, open-source tools and AI policy`} />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body class:list={{ home }}>
@@ -112,11 +112,12 @@ const image = new URL('/preview.png', Astro.site);
   nav {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 clamp(12px, 2.2vw, 26px);
+    gap: 0 clamp(9px, 3vw, 26px);
   }
 
   nav a {
-    font-size: clamp(1rem, 4.4vw, 1.125rem);
+    min-width: 24px;
+    font-size: clamp(0.9375rem, 4.4vw, 1.125rem);
     color: var(--muted);
     border-bottom: 2px solid transparent;
   }
@@ -132,5 +133,12 @@ const image = new URL('/preview.png', Astro.site);
 
   footer {
     padding-block: 72px 40px;
+  }
+
+  @media print {
+    nav,
+    footer {
+      display: none;
+    }
   }
 </style>

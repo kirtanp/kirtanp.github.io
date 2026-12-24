@@ -6,14 +6,14 @@ import portrait from '../assets/portrait.jpg';
 import { name } from '../data/site';
 ---
 
-<Base description="Kirtan Padh is a computer scientist with a background in statistics and data science. Research, open-source projects and AI policy work.">
+<Base description="Kirtan Padh is a computer scientist working on causal inference, algorithmic fairness and AI policy. Papers, open-source software and policy roles, including the EU Code of Practice.">
   <div class="about wrap">
-    <Image class="portrait" src={portrait} alt="Kirtan Padh outdoors, with autumn trees behind" width={310} densities={[1, 2, 3]} loading="eager" fetchpriority="high" />
+    <Image class="portrait" src={portrait} alt="Kirtan Padh outdoors, with autumn trees behind" width={340} densities={[1, 2, 3]} loading="eager" fetchpriority="high" />
+    <h1>{name}</h1>
     <div class="bio">
-      <h1>{name}</h1>
-      <p>I am a computer scientist with a background in statistics and data science, and a PhD from TU Munich. I care about technology having a net positive impact.</p>
-      <p>So far that has meant <a href="/research/">research</a> on causal inference and fairness, <a href="/projects/">open-source tools</a>, and work on <a href="/policy/">AI policy</a> in Europe.</p>
-      <p>I live in Fribourg, Switzerland. Outside work, I play the tabla.</p>
+      <p>I am a computer scientist with a background in statistics, data science, and AI policy. I completed a PhD from TU Munich on decision making under uncertainty.</p>
+      <p>I work towards reducing the harms and increasing the benefits of technology. Currently that is through AI safety evaluations.</p>
+      <p>Outside work, I like to spend time in the mountains, play board games with friends, cook, and play and discover music.</p>
     </div>
     <div class="social"><Social beside /></div>
   </div>
@@ -22,13 +22,14 @@ import { name } from '../data/site';
 <style>
   .about {
     display: grid;
-    grid-template-columns: minmax(0, 310px) minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 40px 56px;
+    grid-template-columns: var(--side) minmax(0, 1fr) auto;
+    gap: 24px var(--column-gap);
     padding-block: 28px 72px;
   }
 
   .portrait {
+    grid-row: 1 / 3;
+    align-self: center;
     display: block;
     width: 100%;
     height: auto;
@@ -37,29 +38,38 @@ import { name } from '../data/site';
     border-radius: 50%;
   }
 
-  .bio {
-    font-size: 1.25rem;
+  h1 {
+    grid-column: 2 / -1;
+    font-size: clamp(2.75rem, 7vw, 5.25rem);
+    line-height: 1;
+    letter-spacing: -0.035em;
   }
 
-  h1 {
-    margin-bottom: 22px;
-    font-size: clamp(2.625rem, 5vw, 3.75rem);
-    line-height: 1.02;
-    letter-spacing: -0.03em;
-    color: var(--orange);
+  .bio {
+    font-size: 1.25rem;
   }
 
   p + p {
     margin-top: 14px;
   }
 
+  /* Puts the first link on the first line of the bio. */
+  .social {
+    margin-top: -7px;
+  }
+
   @media (max-width: 960px) {
     .about {
-      grid-template-columns: minmax(0, 290px) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+    }
+
+    .portrait {
+      align-self: start;
     }
 
     .social {
-      grid-column: 1 / -1;
+      grid-column: 2;
+      margin-top: 0;
     }
   }
 
@@ -70,7 +80,13 @@ import { name } from '../data/site';
     }
 
     .portrait {
-      max-width: 260px;
+      grid-row: auto;
+      max-width: 220px;
+    }
+
+    h1,
+    .social {
+      grid-column: 1;
     }
   }
 </style>

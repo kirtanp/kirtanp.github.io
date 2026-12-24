@@ -6,7 +6,7 @@ import { projects } from '../data/projects';
 ---
 
 <Base title="Projects" description="Open-source software Kirtan Padh helped build: ArchAI, unsupervised bias detection and MAMO.">
-  <Intro title="Projects">Open-source software I helped build, newest first.</Intro>
+  <Intro title="Projects">Open-source software I helped build: a tool that cites its sources, one that finds bias without demographic data, and one that trains models on several goals at once.</Intro>
   {projects.map((p) => (
     <Entry title={p.name} note={p.when} links={p.links}>
       <p>{p.what}</p>

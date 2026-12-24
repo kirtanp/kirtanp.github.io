@@ -6,7 +6,7 @@ import { cv } from '../data/cv';
 ---
 
 <Base title="CV" description="Kirtan Padh’s experience, education, awards, talks, teaching and service.">
-  <Intro title="CV">Papers are on the <a href="/research/">Research</a> page and software is on <a href="/projects/">Projects</a>.</Intro>
+  <Intro title="CV">PhD in computer science from TU Munich, after EPFL and IIT Kanpur. Details are under <a href="/research/">Research</a>, <a href="/projects/">Projects</a> and <a href="/policy/">Policy</a>.</Intro>
   {cv.map((section) => (
     <Entry title={section.title}>
       <ul class="record">
@@ -14,7 +14,7 @@ import { cv } from '../data/cv';
           <li>
             <span class="year">{i.when}</span>
             <div>
-              <strong>{i.what}</strong>
+              <strong>{i.href ? <a href={i.href}>{i.what}</a> : i.what}</strong>
               <p class="muted">{i.where}</p>
             </div>
           </li>
@@ -34,5 +34,6 @@ import { cv } from '../data/cv';
     display: grid;
     grid-template-columns: 104px minmax(0, 1fr);
     gap: 4px 24px;
+    break-inside: avoid;
   }
 </style>

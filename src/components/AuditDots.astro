@@ -8,12 +8,12 @@ const at = ([x, y]: [number, number]) => `${x.toFixed(1)}px, ${y.toFixed(1)}px`;
 <div class="dots" data-dots>
   <Panel>
     <svg slot="visual" viewBox="0 0 900 400" role="img" aria-label="350 dots for students, about a fifth of them flagged as high-risk. Sorted into three groups, 3%, 19% and 50% are flagged.">
-      {dots.map((d) => <circle class:list={['dot', { flagged: d.flagged }]} r="6.5" style={`--mixed: ${at(d.mixed)}; --grouped: ${at(d.grouped)}`} />)}
+      {dots.map((d) => <circle class:list={['dot', { flagged: d.flagged }]} r={d.flagged ? 8.5 : 6} style={`--mixed: ${at(d.mixed)}; --grouped: ${at(d.grouped)}`} />)}
       {labels.map((l) => <text class="label" x={l.x} y="380" text-anchor="middle">{l.text}</text>)}
     </svg>
     <div class="caption" aria-live="polite">
-      <p class="when-mixed">Each dot stands for about 600 students. The orange ones were flagged as high-risk by an algorithm that selected Dutch students for fraud checks. Mixed together, nothing stands out.</p>
-      <p class="when-grouped">Our method sorted the students into three groups. In one, half were flagged. An estimated 41% of that group had a non-European migration background, against 17% and 10% in the others.</p>
+      <p class="when-mixed">Each dot stands for about 600 students in the 2014 data. The larger orange ones were flagged as high-risk by an algorithm that selected Dutch students for fraud checks. Mixed together, there is no visible pattern.</p>
+      <p class="when-grouped">Our method sorted the students into three groups without knowing their origins. In one, half were flagged. National statistics suggest that 41% of that group had a non-European migration background, against 17% and 10% in the others.</p>
     </div>
     <button type="button" class="needs-js"><span class="when-mixed">Group similar students</span><span class="when-grouped">Mix them up again</span></button>
     <p class="muted small">Group sizes and percentages are from <a href="https://arxiv.org/abs/2502.01713">the audit</a>, 2014 data.</p>
@@ -46,6 +46,13 @@ const at = ([x, y]: [number, number]) => `${x.toFixed(1)}px, ${y.toFixed(1)}px`;
     fill: var(--text);
     font-size: 34px;
     opacity: 0;
+  }
+
+  /* The picture shrinks on phones, so its labels are drawn larger. */
+  @media (max-width: 680px) {
+    .label {
+      font-size: 46px;
+    }
   }
 
   .when-grouped,
@@ -99,7 +106,7 @@ const at = ([x, y]: [number, number]) => `${x.toFixed(1)}px, ${y.toFixed(1)}px`;
 
   /* Room for the longest text, so the button stays in place. */
   .caption {
-    min-height: 9em;
+    min-height: 10.5em;
   }
 
   button {
@@ -108,7 +115,7 @@ const at = ([x, y]: [number, number]) => `${x.toFixed(1)}px, ${y.toFixed(1)}px`;
     padding: 8px 20px;
     border: 0;
     border-radius: 6px;
-    background: var(--orange);
+    background: var(--sky);
     color: var(--green);
     font: inherit;
     font-weight: 600;
@@ -116,6 +123,6 @@ const at = ([x, y]: [number, number]) => `${x.toFixed(1)}px, ${y.toFixed(1)}px`;
   }
 
   button:hover {
-    background: var(--orange-light);
+    background: var(--text);
   }
 </style>

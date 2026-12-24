@@ -11,6 +11,9 @@ const split = (authors: string) => authors.split(/(K\. Padh)/);
 
 <Base title="Research" description="Papers by Kirtan Padh on causal inference, fairness and auditing, and AI governance.">
   <Intro title="Research">What can you honestly conclude when the data are incomplete? I study this for cause and effect, for fairness, and for checking AI systems from the outside.</Intro>
+  <nav class="themes wrap" aria-label="Themes">
+    {themes.map((theme) => <a href={`#${theme.id}`}>{theme.title}</a>)}
+  </nav>
   {themes.map((theme) => (
     <section class="theme wrap" id={theme.id}>
       <h2>{theme.title}</h2>
@@ -19,22 +22,35 @@ const split = (authors: string) => authors.split(/(K\. Padh)/);
       {theme.id === 'fairness' && <AuditDots />}
       <ul class="papers">
         {theme.papers.map((p) => (
-          <li>
+          <li id={p.id}>
             <span class="year">{p.year}</span>
             <div>
               <a class="paper-title" href={p.href}>{p.title}</a>
+              <p class="paper-summary">{p.summary}</p>
               <p class="muted small">{split(p.authors).map((part) => part === 'K. Padh' ? <span class="me">{part}</span> : part)}</p>
               <p class="muted small">{p.venue}{p.code && <> <a class="code" href={p.code}>Code<span class="sr-only"> for {p.title}</span></a></>}</p>
             </div>
           </li>
         ))}
       </ul>
+      {theme.papers.some((p) => p.authors.includes('*')) && <p class="muted small footnote">* Equal contribution</p>}
     </section>
   ))}
-  <p class="wrap muted small footnote">* Equal contribution</p>
 </Base>
 
 <style>
+  .themes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+  }
+
+  .themes a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   .theme {
     padding-top: 56px;
   }
@@ -44,14 +60,14 @@ const split = (authors: string) => authors.split(/(K\. Padh)/);
   }
 
   .theme-summary {
-    max-width: 700px;
+    max-width: var(--measure);
     margin-top: 12px;
   }
 
   .papers {
     display: grid;
-    gap: 22px;
-    margin-top: 32px;
+    gap: 32px;
+    margin-top: 36px;
   }
 
   li {
@@ -61,9 +77,18 @@ const split = (authors: string) => authors.split(/(K\. Padh)/);
     align-items: baseline;
   }
 
+  li {
+    scroll-margin-top: 24px;
+  }
+
   .paper-title {
     font-size: 1.1875rem;
     line-height: 1.35;
+  }
+
+  .paper-summary {
+    max-width: var(--measure);
+    margin-block: 6px;
   }
 
   .me {
@@ -76,6 +101,6 @@ const split = (authors: string) => authors.split(/(K\. Padh)/);
   }
 
   .footnote {
-    padding-top: 40px;
+    margin-top: 28px;
   }
 </style>

@@ -6,7 +6,7 @@ import { roles } from '../data/policy';
 ---
 
 <Base title="Policy" description="Kirtan Padh’s work on AI governance, including the EU Code of Practice and the Council of Europe.">
-  <Intro title="Policy">I bring a technical view into how AI is governed, mainly in Europe.</Intro>
+  <Intro title="Policy">I bring a technical view into how AI is governed, mainly in Europe: how risks are assessed and reduced, and how AI systems can be checked from the outside.</Intro>
   {roles.map((r) => (
     <Entry title={r.institution} note={r.role} links={r.links}>
       {r.text && <p>{r.text}</p>}
