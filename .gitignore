@@ -1,2 +1,5 @@
 ./serve
 *~
+/applications/
+/starter-academic/
+/website-content.txt
