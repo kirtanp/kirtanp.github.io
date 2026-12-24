@@ -2,7 +2,20 @@
 import Base from '../layouts/Base.astro';
 import Intro from '../components/Intro.astro';
 import AuditDots from '../components/AuditDots.astro';
+import DiagramFlip from '../components/DiagramFlip.astro';
+import HiddenFactor from '../components/HiddenFactor.astro';
+import LendingLoop from '../components/LendingLoop.astro';
+import SharedStep from '../components/SharedStep.astro';
 import { themes } from '../data/research';
+
+/** The interactive explanations, by the `idea` name used in the data. */
+const ideas = {
+  'hidden-factor': HiddenFactor,
+  'diagram-flip': DiagramFlip,
+  'lending-loop': LendingLoop,
+  'shared-step': SharedStep,
+  'audit-dots': AuditDots,
+} as Record<string, typeof AuditDots>;
 
 /** Splits the author list so Kirtan's name can be highlighted. */
 const split = (authors: string) => authors.split(/(K\. Padh)/);
@@ -17,9 +30,10 @@ const split = (authors: string) => authors.split(/(K\. Padh)/);
     <section class="theme wrap" id={theme.id}>
       <h2>{theme.title}</h2>
       <p class="theme-summary">{theme.summary}</p>
-      {theme.id === 'fairness' && <AuditDots />}
       <ul class="papers">
-        {theme.papers.map((p) => (
+        {theme.papers.map((p) => {
+          const Idea = p.idea && ideas[p.idea];
+          return (
           <li id={p.id}>
             <span class="year">{p.year}</span>
             <div>
@@ -28,8 +42,15 @@ const split = (authors: string) => authors.split(/(K\. Padh)/);
               <p class="muted small">{split(p.authors).map((part) => part === 'K. Padh' ? <span class="me">{part}</span> : part)}</p>
               <p class="muted small">{p.venue}{p.code && <> <a class="code" href={p.code}>Code<span class="sr-only"> for {p.title}</span></a></>}</p>
             </div>
+            {Idea && (
+              <details class="idea">
+                <summary>See the idea<span class="sr-only"> behind {p.title}</span></summary>
+                <Idea />
+              </details>
+            )}
           </li>
-        ))}
+          );
+        })}
       </ul>
       {theme.papers.some((p) => p.authors.includes('*')) && <p class="muted small footnote">* Equal contribution</p>}
     </section>
@@ -96,6 +117,39 @@ const split = (authors: string) => authors.split(/(K\. Padh)/);
 
   .code {
     margin-left: 12px;
+  }
+
+  .idea {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  summary {
+    width: fit-content;
+    padding-block: 9px;
+    color: var(--sky);
+    cursor: pointer;
+  }
+
+  summary:hover {
+    color: var(--text);
+  }
+
+  /* On phones the box needs the space under the year too. */
+  @media (max-width: 680px) {
+    .idea[open] {
+      grid-column: 1 / -1;
+    }
+
+    .idea[open] summary {
+      margin-left: 72px;
+    }
+  }
+
+  @media print {
+    .idea {
+      display: none;
+    }
   }
 
   .footnote {

@@ -4,25 +4,42 @@ import { dots, labels } from '../lib/dots';
 const at = ([x, y]: [number, number]) => `${x.toFixed(1)}px, ${y.toFixed(1)}px`;
 ---
 
-{/* Starts mixed. The button adds the "grouped" class. Without JavaScript the groups always show. */}
-<div class="dots" data-dots>
+{/* The button goes through three steps: mixed, grouped, compared. Without JavaScript the last one shows. */}
+<div class="dots" data-dots data-step="mixed">
   <Panel>
-    <svg slot="visual" viewBox="0 0 900 400" role="img" aria-label="350 dots for students, about a fifth of them flagged as high-risk. Sorted into three groups, 3%, 19% and 50% are flagged.">
-      {dots.map((d) => <circle class:list={['dot', { flagged: d.flagged }]} r={d.flagged ? 8.5 : 6} style={`--mixed: ${at(d.mixed)}; --grouped: ${at(d.grouped)}`} />)}
-      {labels.map((l) => <text class="label" x={l.x} y="380" text-anchor="middle">{l.text}</text>)}
-    </svg>
-    <div class="caption" aria-live="polite">
-      <p class="when-mixed">Each dot stands for about 600 students in the 2014 data. The larger orange ones were flagged as high-risk by an algorithm that selected Dutch students for fraud checks. Mixed together, there is no visible pattern.</p>
-      <p class="when-grouped">Our method sorted the students into three groups without knowing their origins. In one, half were flagged. National statistics suggest that 41% of that group had a non-European migration background, against 17% and 10% in the others.</p>
+    <div slot="visual">
+      <svg viewBox="0 0 900 400" role="img" aria-label="350 dots for students, about a fifth of them flagged as high-risk. Sorted into three groups, 3%, 19% and 50% are flagged.">
+        {dots.map((d) => <circle class:list={['dot', { flagged: d.flagged }]} r={d.flagged ? 8.5 : 6} style={`--mixed: ${at(d.mixed)}; --grouped: ${at(d.grouped)}`} />)}
+        {labels.map((l) => <text class="label" x={l.x} y="380" text-anchor="middle">{l.text}</text>)}
+      </svg>
+      <div class="background">
+        <p class="small muted">Estimated share with a non-European migration background</p>
+        <div class="bars">
+          {labels.map((l) => (
+            <div class="group" style={`--x: ${l.x / 9}%; --share: ${l.background}`}>
+              <div class="bar"></div>
+              {l.background}
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
-    <button type="button" class="needs-js"><span class="when-mixed">Group similar students</span><span class="when-grouped">Mix them up again</span></button>
-    <p class="muted small">Group sizes and percentages are from <a href="https://arxiv.org/abs/2502.01713">the audit</a>, 2014 data.</p>
+    <div class="caption" aria-live="polite">
+      <p class="when-mixed">Each dot stands for about 600 students in the 2014 data. The larger orange ones were flagged as high-risk by an algorithm that selected Dutch students for fraud checks. <span class="needs-js">Mixed together, there is no visible pattern.</span></p>
+      <p class="when-grouped">Our method sorted the students into three groups with similar characteristics, without knowing anyone’s origins. In one group, half were flagged.</p>
+      <p class="when-compared">National statistics then suggest who was affected. An estimated 41% of the most flagged group had a non-European migration background, against 17% and 10% in the others. This is a starting point for human review, not proof of discrimination.</p>
+    </div>
+    <button type="button" class="needs-js"><span class="when-mixed">Group similar students</span><span class="when-grouped">Compare with national statistics</span><span class="when-compared">Start again</span></button>
+    <p class="muted small">All percentages are from <a href="https://arxiv.org/abs/2502.01713">the audit</a>, 2014 data. Backgrounds were only known as totals, so no single dot is marked by background.</p>
   </Panel>
 </div>
 
 <script>
+  const next: Record<string, string> = { mixed: 'grouped', grouped: 'compared', compared: 'mixed' };
   for (const panel of document.querySelectorAll<HTMLElement>('[data-dots]')) {
-    panel.querySelector('button')!.addEventListener('click', () => panel.classList.toggle('grouped'));
+    panel.querySelector('button')!.addEventListener('click', () => {
+      panel.dataset.step = next[panel.dataset.step!];
+    });
   }
 </script>
 
@@ -35,7 +52,7 @@ const at = ([x, y]: [number, number]) => `${x.toFixed(1)}px, ${y.toFixed(1)}px`;
 
   .dot {
     fill: var(--blue);
-    transform: translate(var(--mixed));
+    transform: translate(var(--grouped));
   }
 
   .dot.flagged {
@@ -45,7 +62,6 @@ const at = ([x, y]: [number, number]) => `${x.toFixed(1)}px, ${y.toFixed(1)}px`;
   .label {
     fill: var(--text);
     font-size: 34px;
-    opacity: 0;
   }
 
   /* The picture shrinks on phones, so its labels are drawn larger. */
@@ -55,38 +71,67 @@ const at = ([x, y]: [number, number]) => `${x.toFixed(1)}px, ${y.toFixed(1)}px`;
     }
   }
 
-  .when-grouped,
-  .grouped .when-mixed {
-    display: none;
+  .background {
+    margin-top: 16px;
+    text-align: center;
   }
 
-  .grouped .dot {
-    transform: translate(var(--grouped));
+  .bars {
+    position: relative;
+    height: 48px;
+    margin-top: 8px;
   }
 
-  .grouped .label {
-    opacity: 1;
+  /* Each bar sits under its group of dots. */
+  .group {
+    position: absolute;
+    left: var(--x);
+    width: 26%;
+    transform: translateX(-50%);
   }
 
-  .grouped .when-grouped {
-    display: revert;
+  .bar {
+    height: 12px;
+    margin-bottom: 4px;
+    border-radius: 3px;
+    background: linear-gradient(var(--text) 0 0) 0 / var(--share) 100% no-repeat var(--green);
   }
 
-  @media (scripting: none) {
-    .dot {
-      transform: translate(var(--grouped));
+  @media (scripting: enabled) {
+    [data-step='mixed'] .dot {
+      transform: translate(var(--mixed));
     }
 
-    .label {
-      opacity: 1;
+    [data-step='mixed'] .label {
+      opacity: 0;
     }
 
-    .when-mixed {
+    .dots:not([data-step='compared']) .background {
+      visibility: hidden;
+      opacity: 0;
+    }
+
+    .dots:not([data-step='mixed']) .when-mixed,
+    .dots:not([data-step='grouped']) .when-grouped,
+    .dots:not([data-step='compared']) .when-compared {
       display: none;
     }
 
-    .when-grouped {
-      display: revert;
+    /* Room for the longest text, so the button stays in place. */
+    .caption {
+      min-height: 10.5em;
+    }
+  }
+
+  @media (scripting: enabled) and (max-width: 680px) {
+    .caption {
+      min-height: 12em;
+    }
+  }
+
+  @media (scripting: none) {
+    .caption p {
+      margin-bottom: 12px;
     }
   }
 
@@ -99,30 +144,12 @@ const at = ([x, y]: [number, number]) => `${x.toFixed(1)}px, ${y.toFixed(1)}px`;
       transition: opacity 0.2s;
     }
 
-    .grouped .label {
+    [data-step='grouped'] .label {
       transition: opacity 0.4s 0.7s;
     }
-  }
 
-  /* Room for the longest text, so the button stays in place. */
-  .caption {
-    min-height: 10.5em;
-  }
-
-  button {
-    min-height: 44px;
-    margin-block: 14px;
-    padding: 8px 20px;
-    border: 0;
-    border-radius: 6px;
-    background: var(--sky);
-    color: var(--green);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  button:hover {
-    background: var(--text);
+    [data-step='compared'] .background {
+      transition: opacity 0.4s;
+    }
   }
 </style>

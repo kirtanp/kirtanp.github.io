@@ -12,6 +12,8 @@ export interface Paper {
   venue: string;
   href: string;
   code?: string;
+  /** The interactive explanation shown under the paper. The components are listed in `src/pages/research.astro`. */
+  idea?: 'shared-step' | 'hidden-factor' | 'diagram-flip' | 'lending-loop' | 'audit-dots';
 }
 
 export interface Theme {
@@ -52,6 +54,7 @@ export const themes: Theme[] = [
         venue: 'Causal Learning and Reasoning (CLeaR) 2025',
         href: 'https://proceedings.mlr.press/v275/padh25a.html',
         code: 'https://github.com/zhufengli/your_dag_is_wrong',
+        idea: 'diagram-flip',
       },
       {
         year: 2023,
@@ -60,6 +63,7 @@ export const themes: Theme[] = [
         authors: 'K. Padh, J. Zeitler, D. Watson, M. Kusner, R. Silva, N. Kilbertus',
         venue: 'CLeaR 2023, oral presentation',
         href: 'https://proceedings.mlr.press/v213/padh23a.html',
+        idea: 'hidden-factor',
       },
     ],
   },
@@ -76,6 +80,7 @@ export const themes: Theme[] = [
         authors: 'M.S.A. Lee*, K. Padh*, D. Watson*, N. Kilbertus, J. Singh',
         venue: 'ACM Conference on Fairness, Accountability, and Transparency (FAccT) 2026',
         href: 'https://arxiv.org/abs/2604.21711',
+        idea: 'lending-loop',
       },
       {
         id: 'dutch-audit',
@@ -86,6 +91,7 @@ export const themes: Theme[] = [
         venue: 'International Association for Safe and Ethical AI conference (IASEAI) 2026',
         href: 'https://arxiv.org/abs/2502.01713',
         code: 'https://github.com/NGO-Algorithm-Audit/unsupervised-bias-detection',
+        idea: 'audit-dots',
       },
       {
         id: 'fair-classification',
@@ -96,6 +102,7 @@ export const themes: Theme[] = [
         venue: 'Uncertainty in Artificial Intelligence (UAI) 2021, oral presentation',
         href: 'https://proceedings.mlr.press/v161/padh21a.html',
         code: 'https://github.com/swisscom/ai-research-mamo-framework',
+        idea: 'shared-step',
       },
     ],
   },

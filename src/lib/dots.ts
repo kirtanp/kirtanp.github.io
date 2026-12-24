@@ -1,13 +1,17 @@
 // The audit's 2014 result as 350 dots (one dot is about 600 students).
 // Group sizes and flagged shares: arXiv 2502.01713, section 5.1.
+// `background` is the estimated share with a non-European migration background: section 5.2.
+// The paper only had totals per group, so single dots can't be marked by background.
 const total = 350;
 const groups = [
-  { x: 130, size: 0.263, flagged: 0.03 },
-  { x: 420, size: 0.574, flagged: 0.19 },
-  { x: 725, size: 0.163, flagged: 0.5 },
+  { x: 130, size: 0.263, flagged: 0.03, background: 0.1 },
+  { x: 420, size: 0.574, flagged: 0.19, background: 0.17 },
+  { x: 725, size: 0.163, flagged: 0.5, background: 0.41 },
 ];
 
-export const labels = groups.map((g) => ({ x: g.x, text: `${Math.round(g.flagged * 100)}% flagged` }));
+const percent = (share: number) => `${Math.round(share * 100)}%`;
+
+export const labels = groups.map((g) => ({ x: g.x, text: `${percent(g.flagged)} flagged`, background: percent(g.background) }));
 
 export interface Dot {
   mixed: [number, number];

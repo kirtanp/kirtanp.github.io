@@ -1,0 +1,316 @@
+---
+import Panel from './Panel.astro';
+import { goals, height, losses, start, train, width } from '../lib/shared-step';
+
+// Drawn as it looks after training for all three. The script goes back to the start.
+const path = train(start, 'all');
+const end = path[path.length - 1];
+const share = losses(end).map((l, i) => Math.round((100 * l) / losses(start)[i]));
+---
+
+<div data-shared-step>
+  <Panel>
+    <svg slot="visual" viewBox={`0 0 ${width} ${height}`} role="group" aria-label="A map of possible models. Three spots mark the best model for accuracy, for fairness by gender and for fairness by race. The current model is a dot that you can move.">
+      <defs>
+        {['goal', 'shared'].map((kind) => (
+          <marker id={`step-${kind}`} class={kind} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" /></marker>
+        ))}
+      </defs>
+      <g aria-hidden="true">
+        <polygon class="tradeoffs" points={goals.map((g) => g.best.join()).join(' ')} />
+        {goals.map(({ name, best: [x, y] }) => (
+          <>
+            <circle class="spot" cx={x} cy={y} r="9" />
+            <text class="label" x={x} y={y < height / 2 ? y - 26 : y + 42} text-anchor="middle">{name}</text>
+          </>
+        ))}
+        <polyline class="path" points={path.map((p) => p.join()).join(' ')} data-path />
+        <circle class="from" cx={start[0]} cy={start[1]} r="9" data-from />
+        {goals.map(() => <line class="goal-arrow" marker-end="url(#step-goal)" data-goal visibility="hidden" />)}
+        <line class="shared-arrow" marker-end="url(#step-shared)" data-shared visibility="hidden" />
+      </g>
+      <g class="model" transform={`translate(${end.join()})`} data-model>
+        <circle class="touch" r="40" />
+        <circle class="dot" r="15" />
+      </g>
+    </svg>
+    <p><strong>How far is the model from each goal?</strong></p>
+    <ul class="bars">
+      {goals.map((g, i) => (
+        <li data-bar style={`--share: ${share[i]}`}>
+          <span>{g.name}</span>
+          <span class="track" aria-hidden="true"><span class="fill"></span></span>
+          <span class="value" data-value>{share[i]}%</span>
+        </li>
+      ))}
+    </ul>
+    <p class="muted small">100% is the start, marked by the line.</p>
+    <p class="caption" aria-live="polite" data-caption>Every goal improved at every step. From here, no step helps all three, so a gain for one is a loss for another. A different start ends at a different trade-off.</p>
+    <div class="buttons needs-js">
+      <button type="button" data-train="all">Train for all three</button>
+      <button type="button" data-train="accuracy">Train for accuracy only</button>
+    </div>
+    <p class="muted small">Made-up goals, but the paper’s real training rule. This model has two settings. Real ones have thousands, and the paper also needed a new way to measure fairness that a model can be trained on.</p>
+  </Panel>
+</div>
+
+<script>
+  import { goals, height, losses, sharedDirection, start, train, width, type Point } from '../lib/shared-step';
+
+  /** Draws an arrow next to the dot, or hides it if there is no direction. */
+  const arrow = (line: SVGLineElement, from: Point, direction: Point | undefined, length: number) => {
+    line.setAttribute('visibility', direction ? 'visible' : 'hidden');
+    if (!direction) return;
+    const gap = 20;
+    line.setAttribute('x1', String(from[0] + gap * direction[0]));
+    line.setAttribute('y1', String(from[1] + gap * direction[1]));
+    line.setAttribute('x2', String(from[0] + (gap + length) * direction[0]));
+    line.setAttribute('y2', String(from[1] + (gap + length) * direction[1]));
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-shared-step]')) {
+    const find = <T extends Element>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+    const model = find<SVGGElement>('model');
+    const caption = find<HTMLElement>('caption');
+    const bars = [...root.querySelectorAll<HTMLElement>('[data-bar]')];
+    const goalArrows = [...root.querySelectorAll<SVGLineElement>('[data-goal]')];
+    let from = start;
+    let frame = 0;
+
+    const draw = (path: Point[], arrows: 'all' | 'none') => {
+      const now = path[path.length - 1];
+      model.setAttribute('transform', `translate(${now.join()})`);
+      find('path').setAttribute('points', path.map((p) => p.join()).join(' '));
+      const initial = losses(from);
+      losses(now).forEach((loss, i) => {
+        const share = initial[i] < 1e-9 ? (loss < 1e-9 ? 0 : 999) : Math.round((100 * loss) / initial[i]);
+        bars[i].style.setProperty('--share', String(share));
+        bars[i].querySelector('[data-value]')!.textContent = `${share}%`;
+      });
+      const shared = arrows === 'all' ? sharedDirection(now, from) : undefined;
+      arrow(find('shared'), now, shared, 74);
+      goalArrows.forEach((line, i) => {
+        const [x, y] = [goals[i].best[0] - now[0], goals[i].best[1] - now[1]];
+        const distance = Math.hypot(x, y);
+        arrow(line, now, arrows === 'all' && distance > 70 ? [x / distance, y / distance] : undefined, 42);
+      });
+    };
+
+    const place = (point: Point) => {
+      cancelAnimationFrame(frame);
+      from = [Math.min(width - 16, Math.max(16, point[0])), Math.min(height - 16, Math.max(16, point[1]))];
+      find('from').setAttribute('cx', String(from[0]));
+      find('from').setAttribute('cy', String(from[1]));
+      draw([from], 'all');
+      caption.textContent = train(from, 'all').length > 1
+        ? 'Each thin arrow shows what one goal wants. The orange arrow is the step that helps all three. Drag the dot to start somewhere else.'
+        : 'In the shaded area no step helps all three goals. A gain for one is a loss for another.';
+    };
+
+    const result = (goal: 'accuracy' | 'all', path: Point[]) => {
+      if (goal === 'all') {
+        return path.length > 1
+          ? 'Every goal improved at every step. From here, no step helps all three, so a gain for one is a loss for another. A different start ends at a different trade-off.'
+          : 'The model stays where it is. In the shaded area no step helps all three goals.';
+      }
+      const before = losses(from);
+      const worse = losses(path[path.length - 1]).map((l, i) => l > before[i]);
+      if (worse[1] && worse[2]) return 'Accuracy is as good as it gets, but both kinds of fairness got worse. Nothing in the training looked at them.';
+      if (worse[1] || worse[2]) return `Accuracy is as good as it gets, but ${goals[worse[1] ? 1 : 2].name.toLowerCase()} got worse. Nothing in the training looked at it.`;
+      return 'Accuracy is as good as it gets. From this start fairness didn’t get worse, but only by luck. Nothing in the training looked at it.';
+    };
+
+    const play = (goal: 'accuracy' | 'all') => {
+      cancelAnimationFrame(frame);
+      const path = train(from, goal);
+      const finish = () => {
+        draw(path, 'none');
+        caption.textContent = result(goal, path);
+      };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+      caption.textContent = goal === 'all'
+        ? 'The model follows the orange arrow. Watch all three bars shrink.'
+        : 'The model heads straight for accuracy. Watch the two fairness bars.';
+      let began: number | undefined;
+      const tick = (time: number) => {
+        began ??= time;
+        const done = Math.min(1, (time - began) / 2200);
+        if (done === 1) return finish();
+        draw(path.slice(0, 1 + Math.floor(done * (path.length - 1))), goal === 'all' ? 'all' : 'none');
+        frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    };
+
+    for (const button of root.querySelectorAll<HTMLButtonElement>('[data-train]')) {
+      button.addEventListener('click', () => play(button.dataset.train as 'accuracy' | 'all'));
+    }
+
+    model.setAttribute('tabindex', '0');
+    model.setAttribute('role', 'button');
+    model.setAttribute('aria-roledescription', 'movable dot');
+    model.setAttribute('aria-label', 'Current model. Use the arrow keys to choose where training starts.');
+    model.addEventListener('pointerdown', (event) => {
+      model.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      model.focus({ preventScroll: true });
+    });
+    model.addEventListener('pointermove', (event) => {
+      if (!model.hasPointerCapture(event.pointerId)) return;
+      const svg = model.ownerSVGElement!;
+      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+      place([point.x, point.y]);
+    });
+    model.addEventListener('keydown', (event) => {
+      const move = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[event.key];
+      if (!move) return;
+      event.preventDefault();
+      const now = model.transform.baseVal.consolidate()!.matrix;
+      place([now.e + move[0], now.f + move[1]]);
+    });
+
+    place(start);
+  }
+</script>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .tradeoffs {
+    fill: var(--blue);
+    fill-opacity: 0.22;
+  }
+
+  .spot {
+    fill: var(--blue);
+  }
+
+  .label {
+    fill: var(--text);
+    font-size: 22px;
+  }
+
+  .path {
+    fill: none;
+    stroke: var(--orange);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+
+  .from {
+    fill: var(--panel);
+    stroke: var(--orange);
+    stroke-width: 3;
+  }
+
+  .goal-arrow {
+    stroke: var(--muted);
+    stroke-width: 3;
+  }
+
+  .shared-arrow {
+    stroke: var(--orange);
+    stroke-width: 6;
+  }
+
+  marker.goal {
+    fill: var(--muted);
+  }
+
+  marker.shared {
+    fill: var(--orange);
+  }
+
+  .model {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .model:active {
+    cursor: grabbing;
+  }
+
+  .touch {
+    fill: transparent;
+  }
+
+  .dot {
+    fill: var(--sky);
+    stroke: var(--panel);
+    stroke-width: 3;
+  }
+
+  /* The ring around the dot shows the focus instead. */
+  .model:focus {
+    outline: none;
+  }
+
+  .model:focus-visible .dot {
+    stroke: var(--text);
+    stroke-width: 5;
+  }
+
+  .bars {
+    margin-top: 8px;
+  }
+
+  .bars li {
+    display: grid;
+    grid-template-columns: 9.5em minmax(40px, 1fr) 3.2em;
+    gap: 12px;
+    align-items: center;
+  }
+
+  /* The line in the middle is the start: 100%. The bar stops growing at 200%. */
+  .track {
+    position: relative;
+    height: 12px;
+    background: linear-gradient(var(--muted), var(--muted)) center / 2px 100% no-repeat, var(--green);
+  }
+
+  .fill {
+    position: absolute;
+    inset: 3px auto 3px 0;
+    width: calc(min(var(--share), 200) * 0.5%);
+    background: var(--orange);
+  }
+
+  .value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Room for the longest text, so the buttons stay in place. */
+  .caption {
+    min-height: 7.5em;
+    margin-top: 14px;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-block: 14px;
+  }
+
+  .buttons button {
+    margin: 0;
+  }
+
+  @media (max-width: 680px) {
+    .label {
+      font-size: 28px;
+    }
+  }
+
+  @media (scripting: none) {
+    .buttons {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,325 @@
+---
+import Panel from './Panel.astro';
+import { effect, signed } from '../lib/diagrams';
+
+const at = { coffee: [85, 300], focus: [515, 300], stress: [300, 45], sleep: [300, 190] } as const;
+type Name = keyof typeof at;
+const [rx, ry] = [64, 27];
+
+/** The arrow between two ovals, from edge to edge. */
+function arrow(from: Name, to: Name) {
+  const [x1, y1] = at[from];
+  const [x2, y2] = at[to];
+  const [dx, dy] = [x2 - x1, y2 - y1];
+  const inside = 1 / Math.hypot(dx / rx, dy / ry);
+  const gap = inside + 8 / Math.hypot(dx, dy);
+  return { x1: x1 + gap * dx, y1: y1 + gap * dy, x2: x2 - gap * dx, y2: y2 - gap * dy };
+}
+const middle = (a: Name, b: Name) => `${(at[a][0] + at[b][0]) / 2}px ${(at[a][1] + at[b][1]) / 2}px`;
+
+const known: { from: Name; to: Name; loop?: boolean }[] = [
+  { from: 'stress', to: 'sleep', loop: true },
+  { from: 'stress', to: 'focus' },
+  { from: 'sleep', to: 'focus' },
+];
+const uncertain: Name[] = ['sleep', 'stress'];
+const names: Record<Name, string> = { coffee: 'Coffee', focus: 'Focus', stress: 'Stress', sleep: 'Sleep' };
+
+const x = (value: number) => 300 + value * 600;
+const answers = [
+  effect({ sleepToCoffee: true, stressToCoffee: true })!,
+  effect({ sleepToCoffee: false, stressToCoffee: true })!,
+  effect({ sleepToCoffee: false, stressToCoffee: false })!,
+];
+const [high, , low] = answers;
+---
+
+{/* Drawn with every answer found. The script clears them. */}
+<div data-diagram>
+  <Panel>
+    <svg slot="visual" viewBox="0 0 600 490" role="group" aria-label="A causal diagram. Stress affects sleep, and both affect focus. Two arrows are uncertain and can be flipped: between sleep and coffee, and between stress and coffee. Below it, a scale shows the effect of coffee on focus.">
+      <defs>
+        {['known', 'uncertain', 'question', 'loop'].map((kind) => (
+          <marker id={`diagram-${kind}`} class={kind} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z" /></marker>
+        ))}
+      </defs>
+      <g aria-hidden="true">
+        {known.map(({ from, to, loop }) => <line class:list={['known', { 'in-loop': loop }]} {...arrow(from, to)} />)}
+        <line class="question" {...arrow('coffee', 'focus')} />
+        <text class="ask" x="300" y="333" text-anchor="middle">Does it help or harm?</text>
+      </g>
+      {uncertain.map((name) => (
+        <g class="flip" data-flip={name}>
+          <line class="touch" {...arrow(name, 'coffee')} />
+          <line class="uncertain in-loop" style={`transform-origin: ${middle(name, 'coffee')}`} {...arrow(name, 'coffee')} />
+          <circle class="badge" cx={(at[name][0] + at.coffee[0]) / 2} cy={(at[name][1] + at.coffee[1]) / 2} r="19" />
+          <text class="badge-text" x={(at[name][0] + at.coffee[0]) / 2} y={(at[name][1] + at.coffee[1]) / 2 + 8} text-anchor="middle">⇄</text>
+        </g>
+      ))}
+      <g aria-hidden="true">
+        {(Object.keys(at) as Name[]).map((name) => (
+          <>
+            <ellipse class="node" cx={at[name][0]} cy={at[name][1]} rx={rx} ry={ry} />
+            <text class="label" x={at[name][0]} y={at[name][1] + 8} text-anchor="middle">{names[name]}</text>
+          </>
+        ))}
+        <line class="axis" x1="60" x2="540" y1="425" y2="425" />
+        <line class="axis" x1="300" x2="300" y1="405" y2="445" />
+        <text class="end" x="60" y="475">Harms</text>
+        <text class="end" x="300" y="475" text-anchor="middle">No effect</text>
+        <text class="end" x="540" y="475" text-anchor="end">Helps</text>
+        <rect class="range" x={x(low)} y="417" width={x(high) - x(low)} height="16" data-range />
+        {answers.map((a) => <circle class="seen" cx={x(a)} cy="425" r="8" data-seen={signed(a)} />)}
+        <g class="now" style={`transform: translate(${x(high)}px, 425px)`} data-now>
+          <circle r="13" />
+          <text class="answer" y="-24" text-anchor="middle" data-answer>{signed(high)}</text>
+        </g>
+      </g>
+    </svg>
+    <p><strong>Does coffee help you focus?</strong> The data never change. But do tired, stressed people drink more coffee, or does coffee cost sleep and add stress?</p>
+    <p class="caption" aria-live="polite"><span data-caption>If poor sleep and stress lead to more coffee, coffee itself helps.</span> <strong data-closing>Same data, three diagrams, opposite answers. The honest result is the range: {signed(low)} to {signed(high)}.</strong></p>
+    <p class="needs-js">Click ⇄ to flip an arrow.</p>
+    <p class="muted small">Made-up data, not evidence about coffee. Effects are in standard deviations. The three valid diagrams fit the data equally well, so the data can’t choose between them. When there are too many diagrams to try one by one, the paper’s method searches for the lowest and highest answer.</p>
+  </Panel>
+</div>
+
+<script>
+  import { effect, signed } from '../lib/diagrams';
+
+  const x = (value: number) => 300 + value * 600;
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-diagram]')) {
+    const find = <T extends Element>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+    const flips = [...root.querySelectorAll<SVGGElement>('[data-flip]')];
+    const marks = [...root.querySelectorAll<SVGCircleElement>('[data-seen]')];
+    const toCoffee: Record<string, boolean> = { sleep: true, stress: true };
+    const seen = new Set<number>();
+
+    const describe = () => {
+      if (toCoffee.sleep && toCoffee.stress) return 'If poor sleep and stress lead to more coffee, coffee itself helps.';
+      if (toCoffee.stress) return 'If coffee costs you sleep, that lost sleep counts against it. Now coffee makes almost no difference.';
+      if (!toCoffee.sleep) return 'If coffee costs you sleep and adds stress, both count against it. Now coffee harms your focus.';
+      return 'Coffee adds stress, stress costs sleep, and poor sleep leads to coffee. The arrows form a loop, so this isn’t a valid diagram and gives no answer.';
+    };
+
+    const update = () => {
+      const answer = effect({ sleepToCoffee: toCoffee.sleep, stressToCoffee: toCoffee.stress });
+      root.classList.toggle('loop', answer === undefined);
+      if (answer !== undefined) {
+        seen.add(answer);
+        find<SVGGElement>('now').style.transform = `translate(${x(answer)}px, 425px)`;
+        find('answer').textContent = signed(answer);
+      }
+      const found = [...seen];
+      for (const mark of marks) mark.classList.toggle('hidden', !found.some((a) => signed(a) === mark.dataset.seen));
+      const [low, high] = [Math.min(...found), Math.max(...found)];
+      find('range').setAttribute('x', String(x(low)));
+      find('range').setAttribute('width', String(x(high) - x(low)));
+      find('caption').textContent = describe();
+      find<HTMLElement>('closing').hidden = seen.size < marks.length || answer === undefined;
+      for (const flip of flips) {
+        const name = flip.dataset.flip!;
+        flip.classList.toggle('flipped', !toCoffee[name]);
+        flip.setAttribute('aria-label', `Flip the arrow. Now: ${toCoffee[name] ? `${name} affects coffee` : `coffee affects ${name}`}.`);
+      }
+    };
+
+    for (const flip of flips) {
+      const toggle = () => {
+        toCoffee[flip.dataset.flip!] = !toCoffee[flip.dataset.flip!];
+        update();
+      };
+      flip.setAttribute('role', 'button');
+      flip.setAttribute('tabindex', '0');
+      flip.addEventListener('click', toggle);
+      flip.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (!event.repeat) toggle();
+      });
+    }
+
+    update();
+  }
+</script>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  line {
+    stroke-width: 4;
+  }
+
+  line.known {
+    stroke: var(--muted);
+    marker-end: url(#diagram-known);
+  }
+
+  line.uncertain {
+    stroke: var(--sky);
+    stroke-width: 5;
+    marker-end: url(#diagram-uncertain);
+  }
+
+  line.question {
+    stroke: var(--orange);
+    stroke-width: 5;
+    marker-end: url(#diagram-question);
+  }
+
+  marker.known {
+    fill: var(--muted);
+  }
+
+  marker.uncertain {
+    fill: var(--sky);
+  }
+
+  marker.question,
+  marker.loop {
+    fill: var(--orange);
+  }
+
+  .flipped .uncertain {
+    transform: rotate(180deg);
+  }
+
+  .flip {
+    cursor: pointer;
+  }
+
+  line.touch {
+    stroke: transparent;
+    stroke-width: 84;
+  }
+
+  .badge {
+    fill: var(--sky);
+  }
+
+  .badge-text {
+    fill: var(--green);
+    font-size: 24px;
+  }
+
+  .flip:hover .badge {
+    fill: var(--text);
+  }
+
+  /* The ring around the badge shows the focus instead. */
+  .flip:focus {
+    outline: none;
+  }
+
+  .flip:focus-visible .badge {
+    stroke: var(--text);
+    stroke-width: 5;
+  }
+
+  .node {
+    fill: var(--green);
+    stroke: var(--muted);
+    stroke-width: 2;
+  }
+
+  .label {
+    fill: var(--text);
+    font-size: 24px;
+  }
+
+  .ask,
+  .end {
+    fill: var(--muted);
+    font-size: 22px;
+  }
+
+  line.axis {
+    stroke: var(--muted);
+    stroke-width: 2;
+  }
+
+  .range {
+    fill: var(--orange);
+    fill-opacity: 0.4;
+  }
+
+  .seen,
+  .now circle {
+    fill: var(--orange);
+  }
+
+  .now circle {
+    stroke: var(--text);
+    stroke-width: 3;
+  }
+
+  .answer {
+    fill: var(--text);
+    font-size: 30px;
+    font-weight: 600;
+  }
+
+  .hidden,
+  .loop .now {
+    visibility: hidden;
+  }
+
+  /* Shows which arrows go round in a circle. */
+  .loop line.in-loop {
+    stroke: var(--orange);
+    marker-end: url(#diagram-loop);
+  }
+
+  .loop line.question {
+    stroke: var(--muted);
+    stroke-dasharray: 4 8;
+    marker-end: url(#diagram-known);
+  }
+
+  /* Room for the longest text, so the page doesn't jump. */
+  .caption {
+    min-height: 9.5em;
+    margin-block: 14px;
+  }
+
+  [data-closing] {
+    display: block;
+    margin-top: 8px;
+  }
+
+  [data-closing][hidden] {
+    display: none;
+  }
+
+  .needs-js {
+    margin-bottom: 14px;
+    color: var(--sky);
+  }
+
+  @media (max-width: 680px) {
+    .label,
+    .ask,
+    .end {
+      font-size: 27px;
+    }
+
+    .answer {
+      font-size: 36px;
+    }
+
+    .caption {
+      min-height: 12.5em;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    line.uncertain,
+    .now {
+      transition: transform 0.45s cubic-bezier(0.6, 0, 0.2, 1);
+    }
+  }
+</style>

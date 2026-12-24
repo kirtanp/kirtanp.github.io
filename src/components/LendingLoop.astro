@@ -1,0 +1,307 @@
+---
+import Panel from './Panel.astro';
+import { groups, line, perQuarter, quarters, runs } from '../lib/lending';
+
+// Which applicant in each quarter doesn't repay. Only for looks: it is always one in five.
+const unpaid = [2, 4, 0, 3, 1, 4, 2, 0, 3, 1];
+const x = (share: number) => 20 + share * 560;
+const top = (group: number) => group * 232;
+const states = [
+  { key: 'off', label: 'ignored' },
+  { key: 'on', label: 'counted' },
+] as const;
+const last = (key: 'off' | 'on', group: number) => runs[key][group][quarters];
+const profit = (key: 'off' | 'on') => Math.round(last(key, 0).profit + last(key, 1).profit);
+---
+
+{/* Drawn after ten quarters with uncertainty counted. The script goes back to the start. */}
+<div data-lending>
+  <Panel>
+    <svg slot="visual" viewBox="0 0 600 450" role="img" aria-label="Two groups of loan applicants. For each, a bar shows the lender’s estimate of how many repay and how uncertain it is, next to an approval line at 70%. Dots below show which applicants got a loan over ten quarters.">
+      {groups.map((group, g) => {
+        const { estimate, margin } = last('on', g);
+        const [low, high] = [estimate - margin, Math.min(1, estimate + margin)];
+        return (
+          <g transform={`translate(0 ${top(g)})`}>
+            <text class="label" x="20" y="24">{group.name}</text>
+            <text class="value" x="580" y="24" text-anchor="end" data-estimate>{`${Math.round(estimate * 100)}% ± ${Math.round(margin * 100)}`}</text>
+            <line class="track" x1={x(0)} x2={x(1)} y1="62" y2="62" />
+            <rect class="margin" x="0" y="50" width="1" height="24" style={`transform: translateX(${x(low)}px) scaleX(${x(high) - x(low)})`} data-margin />
+            <circle class="estimate" cy="62" r="11" style={`transform: translateX(${x(estimate)}px)`} data-dot />
+            <line class="threshold" x1={x(line)} x2={x(line)} y1="38" y2="86" />
+            {g === 0 && <text class="line-label" x={x(line) + 6} y="24" text-anchor="end">70% line</text>}
+            {Array.from({ length: quarters * perQuarter }, (_, i) => {
+              const q = Math.floor(i / perQuarter);
+              const k = i % perQuarter;
+              return <circle class:list={['person', 'loan', { unpaid: unpaid[q] === k }]} cx={47 + q * 56} cy={112 + k * 21} r="7.5" data-quarter={q} />;
+            })}
+          </g>
+        );
+      })}
+    </svg>
+    <p>In both groups, <strong>four in five people would repay</strong>. The lender doesn’t know that. For group B it has only five past loans to go on.</p>
+    <p class="rule"><span class="muted">Everyone gets a loan if</span><br /><strong>estimate<span data-plus> + uncertainty</span> is above {line * 100}%</strong><br /><span class="muted">Fairness rule: none</span></p>
+    <label class="needs-js"><input type="checkbox" data-switch /> Take uncertainty into account</label>
+    <button type="button" class="needs-js" data-run>Run ten quarters</button>
+    <table>
+      <caption class="sr-only">Results after ten quarters, ignoring and counting uncertainty</caption>
+      <thead>
+        <tr><th scope="col">If uncertainty is</th>{states.map((s) => <th scope="col">{s.label}</th>)}</tr>
+      </thead>
+      <tbody>
+        {groups.map((group, g) => (
+          <tr><th scope="row">Loans to {group.name}</th>{states.map((s) => <td data-result={s.key} data-value={`${last(s.key, g).loans} of ${quarters * perQuarter}`}>{last(s.key, g).loans} of {quarters * perQuarter}</td>)}</tr>
+        ))}
+        <tr><th scope="row">Lender’s profit</th>{states.map((s) => <td data-result={s.key} data-value={profit(s.key)}>{profit(s.key)}</td>)}</tr>
+      </tbody>
+    </table>
+    <p class="caption" aria-live="polite" data-caption>The wide bar for group B reached past the line, so its applicants got loans. The lender learned that they repay, and both sides gained without any fairness rule.</p>
+    <ul class="key muted small">
+      <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="person loan" cx="10" cy="10" r="7.5" /></svg>Loan, repaid</li>
+      <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="person loan unpaid" cx="10" cy="10" r="7.5" /></svg>Loan, not repaid</li>
+      <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="person refused" cx="10" cy="10" r="7.5" /></svg>Refused, so nobody finds out</li>
+    </ul>
+    <p class="muted small">Made-up, simplified example. It works out this well because the low estimate was wrong. In the paper’s simulations, the clearest gains came from a method that also counts what refused loans would probably have earned, at little or no cost in profit.</p>
+  </Panel>
+</div>
+
+<script>
+  import { groups, quarters, runs } from '../lib/lending';
+
+  const x = (share: number) => 20 + share * 560;
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-lending]')) {
+    const find = <T extends Element>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+    const all = <T extends Element>(name: string) => [...root.querySelectorAll<T>(`[data-${name}]`)];
+    const input = find<HTMLInputElement>('switch');
+    const caption = find<HTMLElement>('caption');
+    const people = all<SVGCircleElement>('quarter');
+    const perGroup = people.length / groups.length;
+    let timer = 0;
+
+    const draw = (quarter: number) => {
+      const run = runs[input.checked ? 'on' : 'off'];
+      run.forEach((states, g) => {
+        const { estimate, margin } = states[quarter];
+        const low = estimate - margin;
+        const high = Math.min(1, estimate + margin);
+        all<SVGRectElement>('margin')[g].style.transform = `translateX(${x(low)}px) scaleX(${x(high) - x(low)})`;
+        all<SVGCircleElement>('dot')[g].style.transform = `translateX(${x(estimate)}px)`;
+        all('estimate')[g].textContent = `${Math.round(estimate * 100)}% ± ${Math.round(margin * 100)}`;
+      });
+      people.forEach((person, i) => {
+        const states = run[Math.floor(i / perGroup)];
+        const q = Number(person.dataset.quarter);
+        const lent = states[q + 1].loans > states[q].loans;
+        person.classList.toggle('loan', q < quarter && lent);
+        person.classList.toggle('refused', q < quarter && !lent);
+      });
+    };
+
+    const reset = () => {
+      clearTimeout(timer);
+      find<HTMLElement>('plus').hidden = !input.checked;
+      draw(0);
+    };
+
+    const finish = () => {
+      for (const cell of all<HTMLElement>('result')) {
+        if (cell.dataset.result === (input.checked ? 'on' : 'off')) cell.textContent = cell.dataset.value!;
+      }
+      caption.textContent = input.checked
+        ? 'The wide bar for group B reached past the line, so its applicants got loans. The lender learned that they repay, and both sides gained without any fairness rule.'
+        : 'Group B’s estimate is below the line, so nobody in it got a loan. Without new loans, the lender never learned that its estimate was wrong.';
+    };
+
+    const play = () => {
+      reset();
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        draw(quarters);
+        return finish();
+      }
+      let quarter = 0;
+      const next = () => {
+        draw(++quarter);
+        if (quarter === quarters) return finish();
+        timer = window.setTimeout(next, 320);
+      };
+      timer = window.setTimeout(next, 320);
+    };
+
+    find('run').addEventListener('click', play);
+    input.addEventListener('change', play);
+
+    // Browsers can restore a ticked box on reload.
+    input.checked = false;
+    for (const cell of all<HTMLElement>('result')) cell.textContent = '–';
+    caption.textContent = 'The orange bar shows how uncertain each estimate is. For group B, the estimate is too low.';
+    reset();
+  }
+</script>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .label,
+  .value {
+    fill: var(--text);
+    font-size: 24px;
+  }
+
+  .line-label {
+    fill: var(--muted);
+    font-size: 22px;
+  }
+
+  .value {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .track {
+    stroke: var(--green);
+    stroke-width: 24;
+  }
+
+  .margin {
+    fill: var(--orange);
+    fill-opacity: 0.45;
+  }
+
+  .estimate {
+    fill: var(--orange);
+  }
+
+  .threshold {
+    stroke: var(--text);
+    stroke-width: 3;
+  }
+
+  .person {
+    fill: var(--green);
+    stroke: transparent;
+    stroke-width: 2.5;
+  }
+
+  .person.loan {
+    fill: var(--blue);
+    stroke: var(--blue);
+  }
+
+  .person.loan.unpaid {
+    fill: var(--text);
+    stroke: var(--text);
+  }
+
+  .person.refused {
+    fill: transparent;
+    stroke: var(--muted);
+    stroke-dasharray: 3 3;
+  }
+
+  .rule {
+    min-height: 4.5em;
+    margin-block: 14px;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    color: var(--sky);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--sky);
+  }
+
+  table {
+    width: 100%;
+    margin-block: 6px 14px;
+    border-collapse: collapse;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: 5px 0 5px 10px;
+    border-bottom: 1px solid var(--green);
+    text-align: right;
+    font-weight: 400;
+    vertical-align: bottom;
+  }
+
+  th:first-child {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  thead th {
+    color: var(--muted);
+  }
+
+  td {
+    font-weight: 600;
+  }
+
+  /* Room for the longest text, so the page doesn't jump. */
+  .caption {
+    min-height: 7.5em;
+  }
+
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    margin-block: 10px;
+  }
+
+  .key li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .key svg {
+    width: 16px;
+  }
+
+  @media (max-width: 680px) {
+    .label,
+    .value {
+      font-size: 30px;
+    }
+
+    .line-label {
+      font-size: 26px;
+    }
+
+    .rule {
+      min-height: 6em;
+    }
+  }
+
+  @media (scripting: none) {
+    label {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .margin,
+    .estimate {
+      transition: transform 0.3s ease-out;
+    }
+  }
+</style>

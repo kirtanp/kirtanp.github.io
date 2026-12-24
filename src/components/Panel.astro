@@ -13,7 +13,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 24px 40px;
-    margin-top: 28px;
+    margin-top: 8px;
     padding: clamp(20px, 3vw, 32px);
     border-radius: 8px;
     background: var(--panel);
@@ -27,6 +27,31 @@
   .text {
     flex: 2 1 290px;
     min-width: 0;
+  }
+
+  .text :global(button) {
+    min-height: 44px;
+    margin-block: 14px;
+    padding: 8px 20px;
+    border: 2px solid var(--sky);
+    border-radius: 6px;
+    background: var(--sky);
+    color: var(--green);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* In a set of choices, the ones not chosen are outlined. */
+  .text :global(button[aria-pressed='false']) {
+    background: transparent;
+    color: var(--sky);
+  }
+
+  .text :global(button:hover) {
+    border-color: var(--text);
+    background: var(--text);
+    color: var(--green);
   }
 
   /* Interactive, so of no use on paper. */
