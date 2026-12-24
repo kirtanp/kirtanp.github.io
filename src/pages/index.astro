@@ -1,0 +1,76 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Social from '../components/Social.astro';
+import portrait from '../assets/portrait.jpg';
+import { name } from '../data/site';
+---
+
+<Base description="Kirtan Padh is a computer scientist with a background in statistics and data science. Research, open-source projects and AI policy work.">
+  <div class="about wrap">
+    <Image class="portrait" src={portrait} alt="Kirtan Padh outdoors, with autumn trees behind" width={310} densities={[1, 2, 3]} loading="eager" fetchpriority="high" />
+    <div class="bio">
+      <h1>{name}</h1>
+      <p>I am a computer scientist with a background in statistics and data science, and a PhD from TU Munich. I care about technology having a net positive impact.</p>
+      <p>So far that has meant <a href="/research/">research</a> on causal inference and fairness, <a href="/projects/">open-source tools</a>, and work on <a href="/policy/">AI policy</a> in Europe.</p>
+      <p>I live in Fribourg, Switzerland. Outside work, I play the tabla.</p>
+    </div>
+    <div class="social"><Social beside /></div>
+  </div>
+</Base>
+
+<style>
+  .about {
+    display: grid;
+    grid-template-columns: minmax(0, 310px) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 40px 56px;
+    padding-block: 28px 72px;
+  }
+
+  .portrait {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+
+  .bio {
+    font-size: 1.25rem;
+  }
+
+  h1 {
+    margin-bottom: 22px;
+    font-size: clamp(2.625rem, 5vw, 3.75rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    color: var(--orange);
+  }
+
+  p + p {
+    margin-top: 14px;
+  }
+
+  @media (max-width: 960px) {
+    .about {
+      grid-template-columns: minmax(0, 290px) minmax(0, 1fr);
+    }
+
+    .social {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .about {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 16px;
+    }
+
+    .portrait {
+      max-width: 260px;
+    }
+  }
+</style>

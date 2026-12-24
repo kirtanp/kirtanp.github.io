@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import Intro from '../components/Intro.astro';
+import Entry from '../components/Entry.astro';
+import { cv } from '../data/cv';
+---
+
+<Base title="CV" description="Kirtan Padh’s experience, education, awards, talks, teaching and service.">
+  <Intro title="CV">Papers are on the <a href="/research/">Research</a> page and software is on <a href="/projects/">Projects</a>.</Intro>
+  {cv.map((section) => (
+    <Entry title={section.title}>
+      <ul class="record">
+        {section.items.map((i) => (
+          <li>
+            <span class="year">{i.when}</span>
+            <div>
+              <strong>{i.what}</strong>
+              <p class="muted">{i.where}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Entry>
+  ))}
+</Base>
+
+<style>
+  .record {
+    display: grid;
+    gap: 16px;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 4px 24px;
+  }
+</style>

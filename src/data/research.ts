@@ -1,0 +1,118 @@
+// Papers by theme, newest first. To add one, copy an entry and edit it.
+// In `authors`, keep the published order and mark equal contribution with *.
+
+export interface Paper {
+  year: number;
+  title: string;
+  authors: string;
+  venue: string;
+  href: string;
+  code?: string;
+}
+
+export interface Theme {
+  id: 'causal-inference' | 'fairness' | 'governance';
+  title: string;
+  summary: string;
+  papers: Paper[];
+}
+
+export const themes: Theme[] = [
+  {
+    id: 'causal-inference',
+    title: 'Causal inference',
+    summary:
+      'Causal claims usually rest on strong assumptions. I develop methods that give a range for an effect instead of a falsely exact number, and that show how the conclusion changes as assumptions are relaxed.',
+    papers: [
+      {
+        year: 2026,
+        title: 'Navigating the assumption-inference tradeoff in causal effect estimation',
+        authors: 'K. Padh',
+        venue: 'Doctoral dissertation, TU Munich',
+        href: 'https://mediatum.ub.tum.de/?id=1785074',
+      },
+      {
+        year: 2026,
+        title: 'Cluster-DAGs as powerful background knowledge for causal discovery',
+        authors: 'J.M. Ruiz de Vargas, K. Padh, N. Kilbertus',
+        venue: 'Transactions on Machine Learning Research',
+        href: 'https://arxiv.org/abs/2512.10032',
+      },
+      {
+        year: 2025,
+        title: 'Your assumed DAG is wrong and here’s how to deal with it',
+        authors: 'K. Padh*, Z. Li*, C. Casolo, N. Kilbertus',
+        venue: 'CLeaR 2025',
+        href: 'https://proceedings.mlr.press/v275/padh25a.html',
+        code: 'https://github.com/zhufengli/your_dag_is_wrong',
+      },
+      {
+        year: 2023,
+        title: 'Stochastic causal programming for bounding treatment effects',
+        authors: 'K. Padh, J. Zeitler, D. Watson, M. Kusner, R. Silva, N. Kilbertus',
+        venue: 'CLeaR 2023, oral',
+        href: 'https://proceedings.mlr.press/v213/padh23a.html',
+      },
+    ],
+  },
+  {
+    id: 'fairness',
+    title: 'Fairness and auditing',
+    summary:
+      'Decisions about grants or loans can treat groups differently without anyone noticing. I study how to detect this without demographic data, and how unfair effects build up over time.',
+    papers: [
+      {
+        year: 2026,
+        title: 'Fairness under uncertainty in sequential decisions',
+        authors: 'M.S.A. Lee*, K. Padh*, D. Watson*, N. Kilbertus, J. Singh',
+        venue: 'ACM FAccT 2026',
+        href: 'https://arxiv.org/abs/2604.21711',
+      },
+      {
+        year: 2026,
+        title: 'Auditing a Dutch public sector risk profiling algorithm using an unsupervised bias detection tool',
+        authors: 'F. Holstege, M. Jorgensen, K. Padh, J. Parie, K. Proroković, J. Persson, L. Snoek',
+        venue: 'IASEAI 2026',
+        href: 'https://arxiv.org/abs/2502.01713',
+        code: 'https://github.com/NGO-Algorithm-Audit/unsupervised-bias-detection',
+      },
+      {
+        year: 2021,
+        title: 'Addressing fairness in classification with a model-agnostic multi-objective algorithm',
+        authors: 'K. Padh, D. Antognini, E. Lejal-Glaude, B. Faltings, C. Musat',
+        venue: 'UAI 2021, oral',
+        href: 'https://proceedings.mlr.press/v161/padh21a.html',
+        code: 'https://github.com/swisscom/ai-research-mamo-framework',
+      },
+    ],
+  },
+  {
+    id: 'governance',
+    title: 'AI governance',
+    summary:
+      'What would it take to check an AI system independently, and what should be measured? This work connects the technical side to regulation.',
+    papers: [
+      {
+        year: 2026,
+        title: 'Can AI be auditable?',
+        authors: 'H. Verma, K. Padh, E. Thelisson',
+        venue: 'Chapter in Operationalizing Responsible AI, Cambridge University Press',
+        href: 'https://doi.org/10.1017/9781009625180.008',
+      },
+      {
+        year: 2023,
+        title: 'Toward responsible AI use: Considerations for sustainability impact assessment',
+        authors: 'E. Thelisson, G. Mika, Q. Schneiter, K. Padh, H. Verma',
+        venue: 'Preprint',
+        href: 'https://arxiv.org/abs/2312.11996',
+      },
+      {
+        year: 2017,
+        title: 'Regulatory mechanisms and algorithms towards trust in AI/ML',
+        authors: 'E. Thelisson, K. Padh, L.E. Celis',
+        venue: 'IJCAI 2017 Workshop on Explainable AI',
+        href: 'https://www.researchgate.net/publication/318913104_Regulatory_Mechanisms_and_Algorithms_towards_Trust_in_AIML',
+      },
+    ],
+  },
+];

@@ -1,0 +1,31 @@
+---
+/** The box around an interactive piece: picture on one side, text and controls on the other. */
+---
+
+<div class="panel">
+  <div class="visual"><slot name="visual" /></div>
+  <div class="text"><slot /></div>
+</div>
+
+<style>
+  .panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 24px 40px;
+    margin-top: 28px;
+    padding: clamp(20px, 3vw, 32px);
+    border-radius: 8px;
+    background: var(--panel);
+  }
+
+  .visual {
+    flex: 3 1 420px;
+    min-width: 0;
+  }
+
+  .text {
+    flex: 2 1 290px;
+    min-width: 0;
+  }
+</style>

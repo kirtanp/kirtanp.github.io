@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import Intro from '../components/Intro.astro';
+import Entry from '../components/Entry.astro';
+import { roles } from '../data/policy';
+---
+
+<Base title="Policy" description="Kirtan Padh’s work on AI governance, including the EU Code of Practice and the Council of Europe.">
+  <Intro title="Policy">I bring a technical view into how AI is governed, mainly in Europe.</Intro>
+  {roles.map((r) => (
+    <Entry title={r.institution} note={r.role} links={r.links}>
+      {r.text && <p>{r.text}</p>}
+      {r.parts?.map((part) => (
+        <div class="part">
+          <h3>{part.title}</h3>
+          <p>{part.text}</p>
+        </div>
+      ))}
+    </Entry>
+  ))}
+</Base>
+
+<style>
+  .part + .part {
+    margin-top: 26px;
+  }
+
+  h3 + p {
+    margin-top: 6px;
+  }
+</style>

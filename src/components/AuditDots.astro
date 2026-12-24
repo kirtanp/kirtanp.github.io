@@ -1,0 +1,121 @@
+---
+import Panel from './Panel.astro';
+import { dots, labels } from '../lib/dots';
+const at = ([x, y]: [number, number]) => `${x.toFixed(1)}px, ${y.toFixed(1)}px`;
+---
+
+{/* Starts mixed. The button adds the "grouped" class. Without JavaScript the groups always show. */}
+<div class="dots" data-dots>
+  <Panel>
+    <svg slot="visual" viewBox="0 0 900 400" role="img" aria-label="350 dots for students, about a fifth of them flagged as high-risk. Sorted into three groups, 3%, 19% and 50% are flagged.">
+      {dots.map((d) => <circle class:list={['dot', { flagged: d.flagged }]} r="6.5" style={`--mixed: ${at(d.mixed)}; --grouped: ${at(d.grouped)}`} />)}
+      {labels.map((l) => <text class="label" x={l.x} y="380" text-anchor="middle">{l.text}</text>)}
+    </svg>
+    <div class="caption" aria-live="polite">
+      <p class="when-mixed">Each dot stands for about 600 students. The orange ones were flagged as high-risk by an algorithm that selected Dutch students for fraud checks. Mixed together, nothing stands out.</p>
+      <p class="when-grouped">Our method sorted the students into three groups. In one, half were flagged. An estimated 41% of that group had a non-European migration background, against 17% and 10% in the others.</p>
+    </div>
+    <button type="button" class="needs-js"><span class="when-mixed">Group similar students</span><span class="when-grouped">Mix them up again</span></button>
+    <p class="muted small">Group sizes and percentages are from <a href="https://arxiv.org/abs/2502.01713">the audit</a>, 2014 data.</p>
+  </Panel>
+</div>
+
+<script>
+  for (const panel of document.querySelectorAll<HTMLElement>('[data-dots]')) {
+    panel.querySelector('button')!.addEventListener('click', () => panel.classList.toggle('grouped'));
+  }
+</script>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .dot {
+    fill: var(--blue);
+    transform: translate(var(--mixed));
+  }
+
+  .dot.flagged {
+    fill: var(--orange);
+  }
+
+  .label {
+    fill: var(--text);
+    font-size: 34px;
+    opacity: 0;
+  }
+
+  .when-grouped,
+  .grouped .when-mixed {
+    display: none;
+  }
+
+  .grouped .dot {
+    transform: translate(var(--grouped));
+  }
+
+  .grouped .label {
+    opacity: 1;
+  }
+
+  .grouped .when-grouped {
+    display: revert;
+  }
+
+  @media (scripting: none) {
+    .dot {
+      transform: translate(var(--grouped));
+    }
+
+    .label {
+      opacity: 1;
+    }
+
+    .when-mixed {
+      display: none;
+    }
+
+    .when-grouped {
+      display: revert;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dot {
+      transition: transform 1.1s cubic-bezier(0.6, 0, 0.2, 1);
+    }
+
+    .label {
+      transition: opacity 0.2s;
+    }
+
+    .grouped .label {
+      transition: opacity 0.4s 0.7s;
+    }
+  }
+
+  /* Room for the longest text, so the button stays in place. */
+  .caption {
+    min-height: 9em;
+  }
+
+  button {
+    min-height: 44px;
+    margin-block: 14px;
+    padding: 8px 20px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--orange);
+    color: var(--green);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: var(--orange-light);
+  }
+</style>

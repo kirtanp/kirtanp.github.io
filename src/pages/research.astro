@@ -1,0 +1,81 @@
+---
+import Base from '../layouts/Base.astro';
+import Intro from '../components/Intro.astro';
+import AuditDots from '../components/AuditDots.astro';
+import BoundsSlider from '../components/BoundsSlider.astro';
+import { themes } from '../data/research';
+
+/** Splits the author list so Kirtan's name can be highlighted. */
+const split = (authors: string) => authors.split(/(K\. Padh)/);
+---
+
+<Base title="Research" description="Papers by Kirtan Padh on causal inference, fairness and auditing, and AI governance.">
+  <Intro title="Research">What can you honestly conclude when the data are incomplete? I study this for cause and effect, for fairness, and for checking AI systems from the outside.</Intro>
+  {themes.map((theme) => (
+    <section class="theme wrap" id={theme.id}>
+      <h2>{theme.title}</h2>
+      <p class="theme-summary">{theme.summary}</p>
+      {theme.id === 'causal-inference' && <BoundsSlider />}
+      {theme.id === 'fairness' && <AuditDots />}
+      <ul class="papers">
+        {theme.papers.map((p) => (
+          <li>
+            <span class="year">{p.year}</span>
+            <div>
+              <a class="paper-title" href={p.href}>{p.title}</a>
+              <p class="muted small">{split(p.authors).map((part) => part === 'K. Padh' ? <span class="me">{part}</span> : part)}</p>
+              <p class="muted small">{p.venue}{p.code && <> <a class="code" href={p.code}>Code<span class="sr-only"> for {p.title}</span></a></>}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <p class="wrap muted small footnote">* Equal contribution</p>
+</Base>
+
+<style>
+  .theme {
+    padding-top: 56px;
+  }
+
+  h2 {
+    font-size: 1.875rem;
+  }
+
+  .theme-summary {
+    max-width: 700px;
+    margin-top: 12px;
+  }
+
+  .papers {
+    display: grid;
+    gap: 22px;
+    margin-top: 32px;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 4px 24px;
+    align-items: baseline;
+  }
+
+  .paper-title {
+    font-size: 1.1875rem;
+    line-height: 1.35;
+  }
+
+  .me {
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .code {
+    margin-left: 12px;
+  }
+
+  .footnote {
+    padding-top: 40px;
+  }
+</style>

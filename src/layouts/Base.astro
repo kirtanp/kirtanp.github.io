@@ -1,0 +1,136 @@
+---
+import '@fontsource-variable/bricolage-grotesque/opsz.css';
+import '../styles/global.css';
+import Social from '../components/Social.astro';
+import { name, tabs } from '../data/site';
+
+interface Props {
+  title?: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const path = Astro.url.pathname.replace(/\/?$/, '/');
+const home = path === '/';
+const fullTitle = title ? `${title} | ${name}` : name;
+const canonical = new URL(path, Astro.site);
+const image = new URL('/preview.png', Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#14302c" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:alt" content={`${name}, with a portrait photo`} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body class:list={{ home }}>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap">
+      {!home && <a class="site-name" href="/">{name}</a>}
+      <nav aria-label="Main">
+        {tabs.map((t) => <a href={t.href} aria-current={path === t.href ? 'page' : undefined}>{t.label}</a>)}
+      </nav>
+    </header>
+    <main id="main"><slot /></main>
+    {!home && <footer class="wrap"><Social /></footer>}
+  </body>
+</html>
+
+<style>
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  main {
+    flex: 1 0 auto;
+  }
+
+  .home main {
+    display: flex;
+    align-items: center;
+  }
+
+  .skip {
+    position: absolute;
+    left: 24px;
+    top: -100px;
+    padding: 10px 16px;
+    background: var(--orange);
+    color: var(--green);
+  }
+
+  .skip:focus {
+    top: 12px;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 32px;
+    padding-block: 20px;
+  }
+
+  .home header {
+    justify-content: flex-end;
+  }
+
+  @media (max-width: 680px) {
+    .home header {
+      justify-content: flex-start;
+    }
+  }
+
+  .site-name,
+  nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: none;
+  }
+
+  .site-name {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 clamp(12px, 2.2vw, 26px);
+  }
+
+  nav a {
+    font-size: clamp(1rem, 4.4vw, 1.125rem);
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+  }
+
+  nav a:hover {
+    color: var(--text);
+  }
+
+  nav a[aria-current] {
+    color: var(--text);
+    border-color: var(--orange);
+  }
+
+  footer {
+    padding-block: 72px 40px;
+  }
+</style>

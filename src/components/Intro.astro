@@ -1,0 +1,25 @@
+---
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<div class="wrap">
+  <h1>{title}</h1>
+  <p><slot /></p>
+</div>
+
+<style>
+  div {
+    padding-block: 52px 20px;
+  }
+
+  p {
+    max-width: 680px;
+    margin-top: 18px;
+    font-size: 1.3125rem;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+</style>

@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import Intro from '../components/Intro.astro';
+import Entry from '../components/Entry.astro';
+import { projects } from '../data/projects';
+---
+
+<Base title="Projects" description="Open-source software Kirtan Padh helped build: ArchAI, unsupervised bias detection and MAMO.">
+  <Intro title="Projects">Open-source software I helped build, newest first.</Intro>
+  {projects.map((p) => (
+    <Entry title={p.name} note={p.when} links={p.links}>
+      <p>{p.what}</p>
+      <p><strong>My part.</strong> {p.part}</p>
+      <p><strong>Result.</strong> {p.result}</p>
+    </Entry>
+  ))}
+</Base>

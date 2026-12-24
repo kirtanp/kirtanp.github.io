@@ -1,0 +1,52 @@
+---
+import Icon from './Icon.astro';
+import { email, profiles } from '../data/site';
+
+interface Props {
+  /** Beside the bio instead of in the footer. The footer spells out the email address. */
+  beside?: boolean;
+}
+const { beside = false } = Astro.props;
+---
+
+<ul class:list={{ beside }}>
+  {profiles.map((p) => <li><a href={p.href}><Icon name={p.icon} /><span>{p.label}</span></a></li>)}
+  <li><a href={`mailto:${email}`}><Icon name="mail" /><span>{beside ? 'Email' : email}</span></a></li>
+</ul>
+
+<style>
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 30px;
+  }
+
+  .beside {
+    flex-direction: column;
+  }
+
+  @media (680px < width <= 960px) {
+    .beside {
+      flex-direction: row;
+    }
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    color: var(--sky);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  a:hover {
+    color: var(--orange-light);
+  }
+
+  a:hover span {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+</style>

@@ -3,3 +3,8 @@
 /applications/
 /starter-academic/
 /website-content.txt
+
+node_modules/
+dist/
+.astro/
+.DS_Store

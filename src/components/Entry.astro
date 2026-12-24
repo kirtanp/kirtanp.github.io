@@ -1,0 +1,58 @@
+---
+/** A heading on the left with its text on the right. Used on Projects, Policy and CV. */
+interface Props {
+  title: string;
+  note?: string;
+  links?: { label: string; href: string }[];
+}
+const { title, note, links } = Astro.props;
+---
+
+<section class="wrap">
+  <div>
+    <h2>{title}</h2>
+    {note && <p class="note muted">{note}</p>}
+  </div>
+  <div class="body">
+    <slot />
+    {links && (
+      <p class="links">
+        {links.map((l) => <a href={l.href}>{l.label}<span class="sr-only">, {title}</span></a>)}
+      </p>
+    )}
+  </div>
+</section>
+
+<style>
+  section {
+    display: grid;
+    grid-template-columns: minmax(0, 284px) minmax(0, 700px);
+    gap: 10px 48px;
+    padding-top: 52px;
+  }
+
+  @media (max-width: 760px) {
+    section {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+  }
+
+  h2 {
+    font-size: 1.5625rem;
+  }
+
+  .note {
+    margin-top: 6px;
+  }
+
+  .body > :global(* + *) {
+    margin-top: 12px;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 28px;
+  }
+</style>
