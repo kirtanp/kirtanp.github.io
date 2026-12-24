@@ -2,7 +2,6 @@
 import Base from '../layouts/Base.astro';
 import Intro from '../components/Intro.astro';
 import AuditDots from '../components/AuditDots.astro';
-import BoundsSlider from '../components/BoundsSlider.astro';
 import { themes } from '../data/research';
 
 /** Splits the author list so Kirtan's name can be highlighted. */
@@ -18,7 +17,6 @@ const split = (authors: string) => authors.split(/(K\. Padh)/);
     <section class="theme wrap" id={theme.id}>
       <h2>{theme.title}</h2>
       <p class="theme-summary">{theme.summary}</p>
-      {theme.id === 'causal-inference' && <BoundsSlider />}
       {theme.id === 'fairness' && <AuditDots />}
       <ul class="papers">
         {theme.papers.map((p) => (
