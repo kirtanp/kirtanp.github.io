@@ -3,6 +3,9 @@
 /applications/
 /starter-academic/
 /website-content.txt
+/PRODUCT.md
+/AGENTS.md
+/PLAN.md
 
 node_modules/
 dist/
