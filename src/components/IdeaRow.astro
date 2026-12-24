@@ -1,0 +1,269 @@
+---
+/** The row of pictures at the top of Research: one for every paper with an interactive explanation, in page order. */
+import { themes } from '../data/research';
+import { dots as students } from '../lib/dots';
+import { at, dots as patients, line, range, trend } from '../lib/hidden-factor';
+import { groups, line as approval, runs } from '../lib/lending';
+import { goals, start, train } from '../lib/shared-step';
+
+const papers = themes.flatMap((theme) => theme.papers).flatMap(({ id, idea, title }) => {
+  if (!idea) return [];
+  if (!id) throw new Error(`"${title}" has an idea, so it needs an id in research.ts.`);
+  return [{ id, title, ...idea }];
+});
+
+const low = line(range.low);
+const high = line(range.high);
+const [cx, cy] = at(0, 0);
+const swept = `${low.x1},${low.y1} ${high.x1},${high.y1} ${cx},${cy} ${high.x2},${high.y2} ${low.x2},${low.y2} ${cx},${cy}`;
+
+const x = (share: number) => 90 + share * 490;
+const path = train(start, 'all');
+const end = path[path.length - 1];
+---
+
+<section class="wrap" aria-labelledby="ideas">
+  <h2 id="ideas">Ideas you can play with</h2>
+  <ul>
+    {papers.map(({ id, title, piece, question }) => (
+      <li>
+        <a href={`#${id}`} data-idea-link>
+          <span class="picture" aria-hidden="true">
+            {piece === 'diagram-flip' && (
+              <svg viewBox="0 0 600 400">
+                <defs>
+                  {['known', 'uncertain', 'effect'].map((kind) => (
+                    <marker id={`row-${kind}`} class={kind} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" /></marker>
+                  ))}
+                </defs>
+                <line class="known" x1="352" y1="132" x2="432" y2="242" />
+                <line class="uncertain" x1="248" y1="132" x2="168" y2="242" />
+                <circle class="model" cx="208" cy="187" r="31" />
+                <text class="flip" x="208" y="202" text-anchor="middle">⇄</text>
+                <line class="effect" x1="230" y1="300" x2="370" y2="300" marker-end="url(#row-effect)" />
+                {([['Sleep', 300, 85], ['Coffee', 120, 300], ['Focus', 480, 300]] as const).map(([name, nx, ny]) => (
+                  <>
+                    <ellipse class="node" cx={nx} cy={ny} rx="102" ry="50" />
+                    <text x={nx} y={ny + 17} text-anchor="middle">{name}</text>
+                  </>
+                ))}
+              </svg>
+            )}
+            {piece === 'hidden-factor' && (
+              <svg viewBox="0 0 600 400">
+                <polygon class="swept" points={swept} />
+                {patients.map((d) => { const [px, py] = at(d.dose, d.outcome); return <circle class="dot" cx={px.toFixed(0)} cy={py.toFixed(0)} r="9" />; })}
+                <line class="effect" {...line(trend)} />
+              </svg>
+            )}
+            {piece === 'lending-loop' && (
+              <svg viewBox="0 0 600 400">
+                {groups.map((group, g) => {
+                  const { estimate, margin } = runs.off[g][0];
+                  const [from, to] = [x(estimate - margin), x(Math.min(1, estimate + margin))];
+                  return (
+                    <g transform={`translate(0 ${120 + g * 160})`}>
+                      <text x="45" y="17" text-anchor="middle">{group.name.slice(-1)}</text>
+                      <rect class="track" x={x(0)} y="-32" width={x(1) - x(0)} height="64" />
+                      <rect class="margin" x={from} y="-32" width={to - from} height="64" />
+                      <circle class="estimate" cx={x(estimate)} r="25" />
+                    </g>
+                  );
+                })}
+                <line class="threshold" x1={x(approval)} x2={x(approval)} y1="60" y2="340" />
+              </svg>
+            )}
+            {piece === 'audit-dots' && (
+              <svg viewBox="10 -105 810 540">
+                {students.map(({ grouped: [px, py], flagged }) => <circle class={flagged ? 'estimate' : 'dot'} cx={px.toFixed(0)} cy={py.toFixed(0)} r="8.5" />)}
+              </svg>
+            )}
+            {piece === 'shared-step' && (
+              <svg viewBox="0 20 600 400">
+                <polygon class="tradeoffs" points={goals.map((g) => g.best.join()).join(' ')} />
+                {goals.map(({ best: [px, py] }) => <circle class="dot" cx={px} cy={py} r="18" />)}
+                <polyline class="effect" points={path.map((p) => p.map((n) => n.toFixed(0)).join()).join(' ')} />
+                <circle class="from" cx={start[0]} cy={start[1]} r="16" />
+                <circle class="model" cx={end[0]} cy={end[1]} r="26" />
+              </svg>
+            )}
+          </span>
+          <span class="question">{question}<span class="sr-only"> Interactive picture for {title}</span></span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<script>
+  // The link jumps to the paper by itself. This also opens its picture.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-idea-link]')) {
+    link.addEventListener('click', () => {
+      document.querySelector<HTMLDetailsElement>(`${link.hash} details`)!.open = true;
+    });
+  }
+</script>
+
+<style>
+  section {
+    padding-block: 20px 28px;
+  }
+
+  h2 {
+    font-size: 1.375rem;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 16px;
+  }
+
+  a {
+    display: block;
+    height: 100%;
+    line-height: 1.35;
+  }
+
+  .picture {
+    display: block;
+    margin-bottom: 10px;
+    padding: 12px;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background: var(--panel);
+  }
+
+  a:hover .picture {
+    border-color: var(--sky);
+  }
+
+  .question {
+    text-wrap: balance;
+  }
+
+  /* On narrow screens each picture sits next to its question. */
+  @media (max-width: 860px) {
+    ul {
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: 12px 28px;
+    }
+
+    a {
+      display: grid;
+      grid-template-columns: 128px minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+    }
+
+    .picture {
+      margin-bottom: 0;
+      padding: 8px;
+    }
+  }
+
+  @media print {
+    section {
+      display: none;
+    }
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  text {
+    fill: var(--text);
+    font-size: 50px;
+  }
+
+  .flip {
+    fill: var(--green);
+    font-size: 44px;
+  }
+
+  line,
+  polyline {
+    fill: none;
+    stroke-width: 11;
+    stroke-linecap: round;
+  }
+
+  line.known {
+    stroke: var(--muted);
+    marker-end: url(#row-known);
+  }
+
+  line.uncertain {
+    stroke: var(--sky);
+    marker-end: url(#row-uncertain);
+  }
+
+  .effect {
+    stroke: var(--orange);
+  }
+
+  marker {
+    stroke: none;
+  }
+
+  marker.known {
+    fill: var(--muted);
+  }
+
+  marker.uncertain {
+    fill: var(--sky);
+  }
+
+  marker.effect,
+  .estimate {
+    fill: var(--orange);
+  }
+
+  .node {
+    fill: var(--green);
+    stroke: var(--muted);
+    stroke-width: 5;
+  }
+
+  .dot {
+    fill: var(--blue);
+  }
+
+  .swept {
+    fill: var(--orange);
+    fill-opacity: 0.25;
+  }
+
+  .track {
+    fill: var(--green);
+  }
+
+  .margin {
+    fill: var(--orange);
+    fill-opacity: 0.45;
+  }
+
+  line.threshold {
+    stroke: var(--text);
+    stroke-width: 8;
+  }
+
+  .tradeoffs {
+    fill: var(--blue);
+    fill-opacity: 0.3;
+  }
+
+  .from {
+    fill: var(--panel);
+    stroke: var(--orange);
+    stroke-width: 8;
+  }
+
+  .model {
+    fill: var(--sky);
+  }
+</style>
