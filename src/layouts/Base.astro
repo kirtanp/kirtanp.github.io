@@ -58,11 +58,6 @@ const image = new URL('/preview.png', Astro.site);
     flex: 1 0 auto;
   }
 
-  .home main {
-    display: flex;
-    align-items: center;
-  }
-
   .skip {
     position: absolute;
     left: 24px;
@@ -85,13 +80,27 @@ const image = new URL('/preview.png', Astro.site);
     padding-block: 20px;
   }
 
+  /* On the homepage the tabs sit in the sky above the mountains. */
   .home header {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
     justify-content: flex-end;
+    max-width: none;
+    padding-inline: max(20px, 3vw);
+    padding-block: 10px;
   }
 
   @media (max-width: 680px) {
     .home header {
-      justify-content: flex-start;
+      justify-content: center;
+    }
+  }
+
+  @media (max-height: 500px) {
+    .home header {
+      position: static;
+      padding-block: 0;
     }
   }
 

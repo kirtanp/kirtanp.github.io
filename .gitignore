@@ -6,6 +6,8 @@
 /PRODUCT.md
 /AGENTS.md
 /PLAN.md
+/DESIGN.md
+/.impeccable/surfaces/
 
 node_modules/
 dist/

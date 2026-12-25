@@ -1,0 +1,214 @@
+---
+// The map on the homepage: mountains, landmarks, trail and labels. The page moves its camera by changing the viewBox.
+import landmarks from '../assets/landmarks.json';
+import { chapters } from '../data/story';
+import { name } from '../data/site';
+import { drawTrail, type Layout } from '../lib/map';
+
+interface Props {
+  layout: Layout;
+  shape: 'wide' | 'tall';
+  portrait: string;
+}
+const { layout, shape, portrait } = Astro.props;
+const { width, height, top, mountains, scale, stops, peaks } = layout;
+const w = shape === 'wide';
+
+const places = stops.map((s) => ({ ...s, ...chapters.find((c) => c.id === s.id)! }));
+const size = w ? { big: 25, small: 17, gap: 23, dot: 5.5, face: 34 } : { big: 16, small: 12.5, gap: 15, dot: 3.4, face: 15 };
+const home = stops[stops.length - 1].at;
+const trail = drawTrail(layout);
+const tagline = ['I work towards reducing the harms', 'and increasing the benefits of technology.'];
+---
+
+{w && (
+  <svg class="store" aria-hidden="true">
+    <defs>
+      {Object.entries(landmarks).map(([id, art]) => (
+        <g id={`art-${id}`} class="lines">
+          <path class="back" d={art.back} />
+          <path d={art.fine} opacity=".62" stroke-width=".6" />
+          <path d={art.line} opacity=".85" stroke-width=".8" />
+          <path d={art.bold} stroke-width="1.3" />
+        </g>
+      ))}
+    </defs>
+  </svg>
+)}
+<svg class={`map ${shape}`} viewBox={`0 ${top} ${width} ${height}`} data-size={`${width} ${height} ${top}`} data-stops={JSON.stringify(stops.map((s) => [...s.at, s.art ?? 0]))}>
+  <clipPath id={`face-${shape}`}><circle r={size.face} /></clipPath>
+  <g class="lines" aria-hidden="true">
+    <path d={mountains.c} opacity=".38" stroke-width=".7" />
+    <path d={mountains.b} opacity=".58" stroke-width=".8" />
+    <path d={mountains.a} opacity=".85" stroke-width=".9" />
+    <path d={mountains.r} opacity=".85" stroke-width="1.1" />
+  </g>
+  <g aria-hidden="true">
+    <text class="name" x={w ? 40 : 195} y={w ? 136 : 106} font-size={w ? 124 : 63} text-anchor={w ? 'start' : 'middle'}>{name}</text>
+    <text class="tagline" font-size={w ? 21 : 14.5} text-anchor={w ? 'start' : 'middle'}>
+      {tagline.map((line, i) => <tspan x={w ? 46 : 195} y={(w ? 178 : 130) + i * (w ? 28 : 18)}>{line}</tspan>)}
+    </text>
+  </g>
+  <path class="trail" aria-hidden="true" d={trail} />
+  {places.map((p) => (
+      <g class="landmark" aria-hidden="true" transform={`translate(${p.at[0] + (p.art ?? 0)} ${p.at[1] - (w ? 14 : 7)}) scale(${scale * (p.id === 'gujarat' ? 1.1 : 1)})`}>
+        <use href={`#art-${p.id}`} />
+      </g>
+  ))}
+  {peaks.map((p) => (
+    <a class="peak" href={`/${p.name.toLowerCase()}/`}>
+      <path d={`M${p.summit[0]} ${p.label + (w ? 11 : 7)}V${p.summit[1] - (w ? 5 : 3)}`} />
+      <rect x={p.summit[0] - size.big * 2.5} y={p.label - size.big} width={size.big * 5} height={size.big * 1.5} />
+      <text class="big" text-anchor="middle" x={p.summit[0]} y={p.label} font-size={size.big}>{p.name}</text>
+    </a>
+  ))}
+  {places.map((p) => (
+    <a class="place" href={`#${p.id}`}>
+      <circle cx={p.at[0]} cy={p.at[1]} r={size.dot} />
+      <text class="big" text-anchor={p.anchor} x={p.label[0]} y={p.label[1]} font-size={size.big}>{p.place}</text>
+      <text class="country" text-anchor={p.anchor} x={p.label[0]} y={p.label[1] + size.gap} font-size={size.small}>{p.country}</text>
+      <text class="sign" text-anchor={p.anchor} x={p.label[0]} y={p.label[1] + size.gap * 2} font-size={size.small}>{p.sign}</text>
+    </a>
+  ))}
+  <g class="walker" aria-hidden="true" transform={`translate(${home})`}>
+    <g class="walker-size">
+      <g transform={`translate(${size.face * 1.9} ${-size.face * 1.25})`}>
+        <path d={`M${-size.face * 1.9} ${size.face * 1.25}L${-size.face * 0.8} ${size.face * 0.55}`} />
+        <image href={portrait} x={-size.face} y={-size.face} width={size.face * 2} height={size.face * 2} clip-path={`url(#face-${shape})`} />
+        <circle r={size.face} />
+      </g>
+    </g>
+  </g>
+</svg>
+
+<style>
+  /* The landmarks are drawn once here and used by both maps. */
+  .store {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  .map {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (max-aspect-ratio: 1/1) {
+    .wide {
+      display: none;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) {
+    .tall {
+      display: none;
+    }
+  }
+
+  /* Lines keep their weight at every zoom, like an engraving seen up close. */
+  .lines path,
+  .trail,
+  .peak path,
+  .place circle,
+  .walker path,
+  .walker circle {
+    fill: none;
+    stroke: var(--text);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .lines .back {
+    fill: var(--green);
+    stroke: none;
+  }
+
+  .name {
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    fill: var(--orange);
+  }
+
+  .tagline,
+  .sign {
+    fill: var(--muted);
+  }
+
+  .country {
+    fill: var(--text);
+  }
+
+  .big {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    fill: var(--text);
+  }
+
+  .peak text,
+  .place text {
+    paint-order: stroke;
+    stroke: var(--green);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+  }
+
+  .tall .peak text,
+  .tall .place text {
+    stroke-width: 3px;
+  }
+
+  .trail {
+    stroke: var(--orange);
+    stroke-width: 2.5;
+  }
+
+  .place circle {
+    fill: var(--green);
+    stroke: var(--orange);
+    stroke-width: 2.5;
+  }
+
+  .peak path {
+    stroke: var(--sky);
+    stroke-width: 1;
+  }
+
+  .peak rect {
+    fill: transparent;
+  }
+
+  .peak .big,
+  .place .big {
+    fill: var(--sky);
+  }
+
+  a {
+    outline: none;
+  }
+
+  a:hover .big,
+  a:focus-visible .big {
+    fill: var(--text);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+
+  a:focus-visible .big {
+    text-decoration-thickness: 3px;
+  }
+
+  .walker {
+    pointer-events: none;
+  }
+
+  .walker path,
+  .walker circle {
+    stroke: var(--orange);
+    stroke-width: 2;
+  }
+</style>
